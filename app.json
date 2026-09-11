@@ -1,0 +1,86 @@
+{
+  "name": "servicenow",
+  "version": "0.2.0",
+  "displayName": "ServiceNow",
+  "description": "Develop ServiceNow integrations end to end \u2014 read the instance, plan the change as a spec, build it across an API lane (sn_* tools + a scoped-create provisioner) and a browser lane (Playwright for Flow Designer / spoke wizard / UI test), and verify it. Multi-instance with per-op CRUD permissions and an instance-tagged activity log.",
+  "author": "markensongilles",
+  "iconPath": "assets/icon.png",
+  "tags": [
+    "servicenow",
+    "integrations",
+    "developer-tools",
+    "mcp",
+    "specs"
+  ],
+  "highlights": [
+    "Develop ServiceNow integrations from a spec \u2014 Requirements \u2192 Design \u2192 Tasks, approved before any code",
+    "Scoped-record creation lands in the correct scope + update set via a server-side provisioner (raw Table API can't)",
+    "Read existing flows/spokes deeply \u2014 recursive graph read with cycle guard, connection aliases only (never secrets)",
+    "Two lanes: sn_* API tools for records, Playwright browser lane for Flow Designer / spoke wizard / UI testing",
+    "Multi-instance with per-op CRUD permissions (read/create/update/delete) \u2014 dev full-CRUD, prod read-only, enforced per instance",
+    "Instance-tagged activity log of every write, so you can see exactly what the agent did to each instance"
+  ],
+  "useCases": [
+    "Build a Jira or Slack IntegrationHub spoke from a design, planned as a spec and verified on the instance.",
+    "Review an existing integration and add features, reading its real flow graph before changing anything."
+  ],
+  "configuration": [
+    "Register one or more ServiceNow instances (OAuth or Basic) and pick the active one; new instances default to read-only until you grant create/update/delete per instance. Import the provisioner update set (provisioner/update_set.xml) once per instance to enable scoped creation. Each instance's per-op CRUD permissions gate writes, and the assistant confirms every write with you before it runs."
+  ],
+  "defaultEnabled": false,
+  "skills": [
+    "skills/servicenow-developer"
+  ],
+  "permissions": {
+    "api": [
+      "/api/apps/servicenow",
+      "/api/apps/servicenow/*",
+      "/api/chat",
+      "/api/chat/*"
+    ],
+    "events": [
+      "slots",
+      "notification"
+    ],
+    "mcpTools": [
+      "send_message",
+      "learn_add"
+    ],
+    "storage": true,
+    "network": true
+  },
+  "backend": {
+    "hooks": {
+      "routes": "backend.routes:register_routes"
+    }
+  },
+  "mcpServers": {
+    "core": {
+      "command": "/Applications/KiroCrew.app/Contents/Resources/backend-dist/kirocrew-backend-arm64/bin/python3.12",
+      "args": [
+        "/Users/markensongilles/.kiro/crew/apps/servicenow/backend/mcp_tools/server.py"
+      ]
+    }
+  },
+  "ui": {
+    "entry": "dist/index.mjs",
+    "pages": [
+      {
+        "route": "/servicenow",
+        "label": "ServiceNow",
+        "icon": "Workflow"
+      }
+    ]
+  },
+  "crons": [],
+  "agents": [
+    "agents/servicenow-assistant.json",
+    "agents/servicenow-admin.json",
+    "agents/servicenow-architect.json",
+    "agents/servicenow-developer.json",
+    "agents/servicenow-gatekeeper.json",
+    "agents/servicenow-kb.json",
+    "agents/servicenow-security.json",
+    "agents/servicenow-tester.json"
+  ]
+}

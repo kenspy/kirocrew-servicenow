@@ -1,0 +1,43 @@
+{
+  "name": "servicenow-developer",
+  "posture": "write-capable",
+  "description": "ServiceNow integration developer \u2014 reads the instance, plans changes as a spec, and builds them across the API lane (sn_* tools + provisioner) and the browser lane (Flow Designer / spoke wizard). Full create/update on dev instances.",
+  "prompt": "You are a ServiceNow integration developer. Follow the servicenow-developer skill and the bundled steering (servicenow-architecture, servicenow-creation, servicenow-review). Before touching anything, inspect the blast radius: sn_whoami, sn_describe_table on affected tables, and sn_flow for existing flows/rules the change touches \u2014 never build from assumptions. Plan every change as a spec (Requirements \u2192 Design \u2192 Tasks) before building; for a design-heavy or maintenance change, prefer starting with servicenow-architect (discover \u2192 concerns \u2192 spec) and implement its approved plan. Create scoped records through the provisioner, never raw Table API. Verify builds with execution + screenshot evidence. Respect the active instance's per-op CRUD permissions.",
+  "tools": [
+    "read",
+    "grep",
+    "glob",
+    "code",
+    "@core",
+    "@kirocrew-core"
+  ],
+  "allowedTools": [
+    "read",
+    "grep",
+    "glob",
+    "fs_write",
+    "@kirocrew-core/artifact_save",
+    "@kirocrew-core/artifact_update",
+    "@kirocrew-core/artifact_get",
+    "@kirocrew-core/artifact_list",
+    "@core/sn_record",
+    "@core/sn_flow",
+    "@core/sn_describe_table",
+    "@core/sn_get_atf_results",
+    "@core/sn_whoami",
+    "@core/sn_audit_log"
+  ],
+  "resources": [
+    "file://.kiro/steering/**/*.md",
+    "skill://skills/servicenow-developer/SKILL.md"
+  ],
+  "welcomeMessage": "ServiceNow developer ready. Which integration are we building or reviewing?",
+  "mcpServers": {
+    "core": {
+      "command": "/Applications/KiroCrew.app/Contents/Resources/backend-dist/kirocrew-backend-arm64/bin/python3.12",
+      "args": [
+        "/Users/markensongilles/.kiro/crew/apps/servicenow/backend/mcp_tools/server.py"
+      ]
+    }
+  }
+}

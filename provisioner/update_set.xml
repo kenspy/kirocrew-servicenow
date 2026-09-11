@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ServiceNow Developer — Provisioner update set (global scope).
+  Import via: System Update Sets > Retrieved Update Sets > Import Update Set from XML.
+  Then Preview + Commit. See README.md.
+
+  The resource script is embedded (XML-escaped) in the sys_ws_operation payload.
+  If you edit resource_provision.js, re-paste it into <operation_script> (escaping
+  &, <, >) and re-export — or simply re-export the set from a real instance.
+-->
+<unload unload_date="2026-09-09 00:00:00">
+  <sys_remote_update_set action="INSERT_OR_UPDATE">
+    <application display_value="Global">global</application>
+    <application_name>ServiceNow Developer Provisioner</application_name>
+    <description>Global-scope Scripted REST provisioner for scoped record creation (servicenow-developer app).</description>
+    <name>ServiceNow Developer Provisioner</name>
+    <state>loaded</state>
+    <sys_id>a1b2c3d4e5f60718293a4b5c6d7e8f90</sys_id>
+  </sys_remote_update_set>
+
+  <!-- Scripted REST API definition: name "provisioner", namespace x_kcrew_snd -->
+  <sys_update_xml action="INSERT_OR_UPDATE">
+    <application display_value="Global">global</application>
+    <category>customer</category>
+    <name>sys_ws_definition_11111111111111111111111111111111</name>
+    <payload><![CDATA[<record_update table="sys_ws_definition">
+  <sys_ws_definition action="INSERT_OR_UPDATE">
+    <active>true</active>
+    <name>ServiceNow Developer Provisioner</name>
+    <service_id>x_kcrew_snd</service_id>
+    <base_uri>/api/x_kcrew_snd/provisioner</base_uri>
+    <short_description>Server-side scoped record creation for the servicenow-developer app.</short_description>
+    <sys_id>11111111111111111111111111111111</sys_id>
+  </sys_ws_definition>
+</record_update>]]></payload>
+    <remote_update_set display_value="ServiceNow Developer Provisioner">a1b2c3d4e5f60718293a4b5c6d7e8f90</remote_update_set>
+    <replace_on_upgrade>false</replace_on_upgrade>
+    <sys_id>u1111111111111111111111111111111</sys_id>
+    <target_name>ServiceNow Developer Provisioner</target_name>
+    <type>Scripted REST Service</type>
+    <update_domain>global</update_domain>
+  </sys_update_xml>
+
+  <!-- Resource: POST /provision. operation_script is XML-escaped inside the payload CDATA. -->
+  <sys_update_xml action="INSERT_OR_UPDATE">
+    <application display_value="Global">global</application>
+    <category>customer</category>
+    <name>sys_ws_operation_22222222222222222222222222222222</name>
+    <payload><![CDATA[<record_update table="sys_ws_operation">
+  <sys_ws_operation action="INSERT_OR_UPDATE">
+    <active>true</active>
+    <http_method>POST</http_method>
+    <name>provision</name>
+    <relative_path>/provision</relative_path>
+    <web_service_definition display_value="ServiceNow Developer Provisioner">11111111111111111111111111111111</web_service_definition>
+    <requires_authentication>true</requires_authentication>
+    <requires_acl_authorization>true</requires_acl_authorization>
+    <requires_snc_internal_role>true</requires_snc_internal_role>
+    <sys_id>22222222222222222222222222222222</sys_id>
+    <operation_script>(function process(request, response) {
+  var body = request.body &amp;&amp; request.body.data ? request.body.data : {};
+  var records = body.records || [];
+  var scopeSysId = body.scope_sysid || null;
+  var updateSetSysId = body.update_set_sysid || null;
+  var results = [];
+  var priorAppId = gs.getCurrentApplicationId();
+  var priorUpdateSet = null;
+  try { priorUpdateSet = new GlideUpdateSet().get(); } catch (e) { priorUpdateSet = null; }
+  try {
+    if (updateSetSysId) { GlideUpdateSet.setCurrent(updateSetSysId); }
+    if (scopeSysId) { gs.setCurrentApplicationId(scopeSysId); }
+    var resolvedScope = scopeSysId || priorAppId;
+    var resolvedUpdateSet = updateSetSysId || priorUpdateSet;
+    for (var i = 0; i &lt; records.length; i++) {
+      var rec = records[i];
+      var out = { table: rec.table, scope: resolvedScope, update_set: resolvedUpdateSet };
+      try {
+        var gr = new GlideRecord(rec.table);
+        if (!gr.isValid()) { out.error = "invalid table: " + rec.table; results.push(out); continue; }
+        gr.initialize();
+        var data = rec.data || {};
+        for (var field in data) { if (data.hasOwnProperty(field)) { gr.setValue(field, data[field]); } }
+        var sysId = gr.insert();
+        if (sysId) { out.sys_id = sysId + ""; } else { out.error = "insert failed for " + rec.table; }
+      } catch (recErr) { out.error = ("" + recErr).substring(0, 500); }
+      results.push(out);
+    }
+  } catch (fatal) {
+    for (var j = results.length; j &lt; records.length; j++) { results.push({ table: records[j].table, error: "batch aborted: " + fatal }); }
+  } finally {
+    try {
+      if (scopeSysId &amp;&amp; priorAppId) { gs.setCurrentApplicationId(priorAppId); }
+      if (updateSetSysId &amp;&amp; priorUpdateSet) { GlideUpdateSet.setCurrent(priorUpdateSet); }
+    } catch (restoreErr) { gs.error("[servicenow-developer provisioner] context restore failed: " + restoreErr); }
+  }
+  response.setStatus(200);
+  response.setBody({ result: results });
+})(request, response);</operation_script>
+  </sys_ws_operation>
+</record_update>]]></payload>
+    <remote_update_set display_value="ServiceNow Developer Provisioner">a1b2c3d4e5f60718293a4b5c6d7e8f90</remote_update_set>
+    <replace_on_upgrade>false</replace_on_upgrade>
+    <sys_id>u2222222222222222222222222222222</sys_id>
+    <target_name>provision</target_name>
+    <type>Scripted REST Resource</type>
+    <update_domain>global</update_domain>
+  </sys_update_xml>
+</unload>

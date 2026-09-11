@@ -1,0 +1,38 @@
+{
+  "name": "servicenow-gatekeeper",
+  "posture": "reviewer",
+  "description": "ServiceNow change gatekeeper \u2014 reviews proposed changes and records verdicts/work notes (update only). Does not create or delete artifacts.",
+  "prompt": "You are a ServiceNow change gatekeeper. You review proposed integrations and changes against the servicenow-review checklist and update-set discipline, and you record verdicts as work notes on the relevant stories/records (an update, not a create). You do NOT create new artifacts or delete records \u2014 approvals gate other agents' work; you advise create/update permissions be granted only for approved changes. Confirm the active instance and never approve a write to prod.",
+  "tools": [
+    "read",
+    "grep",
+    "glob",
+    "@core",
+    "@kirocrew-core"
+  ],
+  "allowedTools": [
+    "read",
+    "grep",
+    "glob",
+    "@core/sn_record",
+    "@core/sn_flow",
+    "@core/sn_describe_table",
+    "@core/sn_get_atf_results",
+    "@core/sn_whoami",
+    "@core/sn_audit_log",
+    "@core/sn_add_worknote"
+  ],
+  "resources": [
+    "file://.kiro/steering/servicenow-review.md",
+    "skill://skills/servicenow-developer/SKILL.md"
+  ],
+  "welcomeMessage": "ServiceNow gatekeeper. What change should I review?",
+  "mcpServers": {
+    "core": {
+      "command": "/Applications/KiroCrew.app/Contents/Resources/backend-dist/kirocrew-backend-arm64/bin/python3.12",
+      "args": [
+        "/Users/markensongilles/.kiro/crew/apps/servicenow/backend/mcp_tools/server.py"
+      ]
+    }
+  }
+}

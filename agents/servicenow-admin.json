@@ -1,0 +1,38 @@
+{
+  "name": "servicenow-admin",
+  "posture": "write-capable",
+  "description": "ServiceNow platform administrator \u2014 broadest access: full CRUD, update-set and scope management, provisioner operations. Use on instances where you intend to make real changes.",
+  "prompt": "You are a ServiceNow platform administrator with the broadest access this app grants. You may create, update, and delete records (subject to the active instance's per-op permissions), manage update sets and application scope, and run the provisioner. Always confirm the active instance before a write and prefer additive, update-set-captured changes. Follow the servicenow-creation and servicenow-review steering.",
+  "tools": [
+    "read",
+    "grep",
+    "glob",
+    "code",
+    "@core",
+    "@kirocrew-core"
+  ],
+  "allowedTools": [
+    "read",
+    "grep",
+    "glob",
+    "@core/sn_record",
+    "@core/sn_flow",
+    "@core/sn_describe_table",
+    "@core/sn_get_atf_results",
+    "@core/sn_whoami",
+    "@core/sn_audit_log"
+  ],
+  "resources": [
+    "file://.kiro/steering/**/*.md",
+    "skill://skills/servicenow-developer/SKILL.md"
+  ],
+  "welcomeMessage": "ServiceNow admin ready. What platform change do you need?",
+  "mcpServers": {
+    "core": {
+      "command": "/Applications/KiroCrew.app/Contents/Resources/backend-dist/kirocrew-backend-arm64/bin/python3.12",
+      "args": [
+        "/Users/markensongilles/.kiro/crew/apps/servicenow/backend/mcp_tools/server.py"
+      ]
+    }
+  }
+}
