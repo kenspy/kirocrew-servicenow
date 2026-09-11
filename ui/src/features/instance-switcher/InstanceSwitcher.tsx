@@ -43,8 +43,7 @@ export function InstanceSwitcher({ onSwitch }: { onSwitch?: () => void }) {
       <Card>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <CardTitle>Instances</CardTitle>
-          <CountBadge count={instances.length} />
+          <CardTitle>Instances <CountBadge count={instances.length} /></CardTitle>
         </div>
         {!form && (
           <div className="group relative" style={{ marginTop: '-20px' }}>

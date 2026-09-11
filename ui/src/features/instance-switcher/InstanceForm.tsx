@@ -76,14 +76,11 @@ export function InstanceForm({ edit, onClose, onSaved }: Props) {
           await post('/instances/rename', { id: edit.id, name: f.name.trim() })
         }
         await post('/instances/permissions', { id: edit.id, ...perms })
-        // re-save only secrets the user actually changed (mask already stripped)
-        const secrets = Object.fromEntries(
-          (['client_secret', 'username', 'password'] as const)
-            .filter((k) => f[k]).map((k) => [k, f[k]]),
-        )
-        if (Object.keys(secrets).length) {
-          await post('/instances', { ...f, id: edit.id, permissions: perms })
-        }
+        // always persist connection fields (url / auth kind / client id) in place,
+        // keyed by the stable id. Blank secret fields are omitted server-side, so
+        // existing secrets are kept when the user did not retype them. (Sending
+        // this unconditionally fixes url/auth-only edits that changed no secret.)
+        await post('/instances', { ...f, id: edit.id, permissions: perms })
         // persist the impersonator credential separately (dedicated route so it
         // never entangles with the auth secret). Username always sent; password
         // only if the user typed a new value (mask already stripped).

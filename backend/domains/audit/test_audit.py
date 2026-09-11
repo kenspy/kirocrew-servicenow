@@ -84,12 +84,15 @@ def test_payload_redacted_on_disk(tmp_path):
                request={"client_secret": "sk_live", "ssn": "123", "ok": "keep"},
                response={})
     raw = p.read_text()
-    assert "sk_live" not in raw and "123" not in raw  # secrets never hit disk
-    assert "redacted" in raw and "keep" in raw
     row = AuditService(path=str(p)).query()[0]
+    # secrets must never hit disk — check the parsed request values, and that the
+    # raw secret STRINGS are absent (avoid bare-substring checks that can match a
+    # timestamp, e.g. '123' inside 1789123422.28).
+    assert "sk_live" not in raw
     assert row["request"]["client_secret"] == "***redacted***"
     assert row["request"]["ssn"] == "***redacted***"
     assert row["request"]["ok"] == "keep"
+    assert "redacted" in raw and "keep" in raw
 
 
 def test_no_payload_record_defaults_empty(tmp_path):
@@ -98,3 +101,53 @@ def test_no_payload_record_defaults_empty(tmp_path):
     svc.record(instance="PDI", tool="sn_record", op="delete", table="incident", sys_id="x2")
     row = AuditService(path=str(p)).query()[0]
     assert row["request"] == {} and row["response"] == {}
+
+
+def _fixed_clock(t):
+    return lambda: t
+
+
+def test_prune_removes_old_keeps_recent(tmp_path):
+    import json
+    p = tmp_path / "audit.jsonl"
+    now = 1_000_000.0
+    svc = AuditService(path=str(p), clock=_fixed_clock(now))
+    svc.record(instance="PDI", tool="sn_record", op="create", table="recent", sys_id="1")
+    # hand-write an entry 100 days old
+    with open(p, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps({"instance": "PDI", "tool": "sn_record", "op": "create",
+                             "table": "ancient", "sys_id": "2",
+                             "timestamp": now - 100 * 86400}) + "\n")
+    pr = AuditService(path=str(p), clock=_fixed_clock(now))
+    removed = pr.prune(90)
+    rows = AuditService(path=str(p)).query()
+    assert removed == 1
+    assert len(rows) == 1 and rows[0]["table"] == "recent"
+
+
+def test_prune_noop_when_disabled_or_missing(tmp_path):
+    p = tmp_path / "audit.jsonl"
+    svc = AuditService(path=str(p))
+    svc.record(instance="PDI", tool="sn_record", op="create", table="x", sys_id="1")
+    assert svc.prune(0) == 0        # disabled
+    assert svc.prune(-5) == 0       # disabled
+    assert len(AuditService(path=str(p)).query()) == 1  # nothing removed
+    # missing file
+    assert AuditService(path=str(tmp_path / "nope.jsonl")).prune(90) == 0
+
+
+def test_prune_leaves_valid_jsonl_no_tmp(tmp_path):
+    import json, os
+    p = tmp_path / "audit.jsonl"
+    now = 1_000_000.0
+    svc = AuditService(path=str(p), clock=_fixed_clock(now))
+    with open(p, "w", encoding="utf-8") as fh:
+        for i in range(3):
+            fh.write(json.dumps({"instance": "PDI", "op": "create", "table": f"t{i}",
+                                 "timestamp": now - 200 * 86400}) + "\n")
+        fh.write(json.dumps({"instance": "PDI", "op": "create", "table": "keep",
+                             "timestamp": now}) + "\n")
+    AuditService(path=str(p), clock=_fixed_clock(now)).prune(90)
+    rows = AuditService(path=str(p)).query()
+    assert len(rows) == 1 and rows[0]["table"] == "keep"
+    assert not os.path.exists(str(p) + ".tmp")

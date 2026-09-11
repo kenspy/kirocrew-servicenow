@@ -63,8 +63,16 @@ class ClientCredentialsAuth:
             data = self._fetch(self._token_url, params)
         except RuntimeError as exc:  # controlled, secret-free HTTP detail from the fetcher
             raise AuthError("token_client_credentials", detail=str(exc)) from None
-        except Exception as exc:  # network/parse — do not leak secrets
-            raise AuthError("token_client_credentials", detail=type(exc).__name__) from None
+        except Exception as exc:  # network/parse — surface the reason, never the secret
+            # URLError.reason (SSL/socket/DNS text) and str(exc) are safe: the secret
+            # lives only in the request body, never in a connection-layer error. A bare
+            # type name (old behavior) hid the actual cause (CA vs proxy vs DNS).
+            import urllib.error
+            if isinstance(exc, urllib.error.URLError):
+                detail = f"URLError: {exc.reason}"
+            else:
+                detail = f"{type(exc).__name__}: {exc}"
+            raise AuthError("token_client_credentials", detail=detail) from None
         token = data.get("access_token")
         if not token:
             raise AuthError("token_client_credentials", detail="no access_token in response")

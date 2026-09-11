@@ -55,6 +55,21 @@ TOOLS: dict[str, dict] = {
         "description": "Read the app's own instance-tagged write-audit trail.",
         "input": {"instance": "str?", "table": "str?", "op": "str?", "outcome": "str?"},
     },
+    "sn_update_set": {
+        "description": "Get one update set (local or remote) and its captured updates "
+                       "(sys_update_xml), each payload redacted + capped. Reviewing a "
+                       "delivered/exported app = reviewing its update set. Read-only; "
+                       "paged. Use sn_record(list, table='sys_update_set'|'sys_remote_update_set') "
+                       "to find sets first.",
+        "input": {"identifier": "str", "offset": "int?", "limit": "int?"},
+    },
+    "sn_app": {
+        "description": "Get one scoped application by scope (e.g. x_acme_snapcomms) or "
+                       "sys_app sys_id, with a grouped inventory of its artifacts "
+                       "(sys_metadata by type). Inventory only — fetch a specific "
+                       "artifact's body via sn_record(get). Read-only; paged.",
+        "input": {"identifier": "str", "offset": "int?", "limit": "int?"},
+    },
 }
 
 
@@ -111,6 +126,18 @@ def dispatch(tool: str, args: dict[str, Any]) -> Any:
 
     if tool == "sn_describe_table":
         return c.schema().describe_table(args["table"])
+
+    if tool == "sn_update_set":
+        return c.review().get_update_set(
+            args["identifier"],
+            offset=int(args.get("offset", 0)),
+            limit=int(args.get("limit", 50)))
+
+    if tool == "sn_app":
+        return c.review().get_app(
+            args["identifier"],
+            offset=int(args.get("offset", 0)),
+            limit=int(args.get("limit", 50)))
 
     if tool == "sn_get_atf_results":
         return c.schema().get_atf_results(args.get("suite_sysid"))

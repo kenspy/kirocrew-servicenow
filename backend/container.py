@@ -20,6 +20,7 @@ from .domains.provisioner.service import ProvisionerService, PROVISIONER_PATH
 from .domains.records.service import RecordsService
 from .domains.records.schema_service import SchemaService
 from .domains.flows.service import FlowsService
+from .domains.review.service import ReviewService
 
 def _resolve_store() -> Path:
     """Resolve the app's persistent-data directory.
@@ -251,6 +252,9 @@ class Container:
 
     def schema(self) -> SchemaService:
         return SchemaService(self._client())
+
+    def review(self) -> ReviewService:
+        return ReviewService(self.config, self._client())
 
     # --- whoami --------------------------------------------------------------
     def _provisioner_installed(self) -> bool:

@@ -22,6 +22,7 @@ _Status: **BACKEND COMPLETE + TESTED; UI implemented (needs build).** AP-T1–T6
 
 ## AP-T5 — UI clickable detail
 - [x] **T5.1** `ActivityLog.tsx`: rows now clickable (▸/▾), expand to a detail row with pretty-printed redacted `request` + `response` (+ sys_id, redaction note); fail-soft "No payload captured" for entries without payloads; open row resets on filter reload. Entry interface extended with request/response. Transpiles cleanly (esbuild). Installed + source synced.
+- [x] **T5.2** (refinement, user request) Payloads render in a `PayloadViewer` — dependency-free line-numbered gutter + soft-wrap (no horizontal scroll) + toolbar (search-highlight/filter, Expand/Collapse, line count, 12-line preview). No editor lib (esbuild-externals build can't npm-install CodeMirror; user agreed to the lightweight custom viewer). Bundle 29.6→31.4KB, transpiles clean, rebuilt dist + synced both trees.
   - **CAVEAT:** the Activity log renders from the built `ui/dist/index.mjs`, NOT the .tsx source (see project note ui_dist_served_path). This change needs a Vite rebuild + copy into the installed `ui/dist/` (or `kirocrew app dev` for live-from-source) — a plain resync does NOT rebuild the bundle. Vite build can't run in this shell (SDK not on public npm); build is a user-side step.
 
 ## AP-T6 — Tests

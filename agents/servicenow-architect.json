@@ -25,7 +25,9 @@
     "@core/sn_describe_table",
     "@core/sn_get_atf_results",
     "@core/sn_whoami",
-    "@core/sn_audit_log"
+    "@core/sn_audit_log",
+    "@core/sn_update_set",
+    "@core/sn_app"
   ],
   "resources": [
     "file://.kiro/steering/**/*.md",

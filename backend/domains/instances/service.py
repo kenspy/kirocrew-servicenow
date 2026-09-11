@@ -40,6 +40,24 @@ class InstancesService:
     def rename(self, instance_id: str, new_name: str) -> None:
         self.config.rename_instance(instance_id, new_name)
 
+    def update_auth(self, instance_id: str, *, url: str = "", auth_kind: str = "",
+                    client_id: str = "") -> dict:
+        """Update an existing instance's non-secret connection fields in place.
+
+        Keyed by the stable id — secrets are handled separately via
+        save_instance_secrets. Empty args are left unchanged.
+        """
+        inst = self.config.get_instance(instance_id)
+        if url:
+            inst.url = url
+        if auth_kind:
+            inst.auth.kind = auth_kind
+        # client_id may legitimately be cleared, so update it whenever the key
+        # was provided (non-empty) — a blank keeps the existing value.
+        if client_id:
+            inst.auth.client_id = client_id
+        return inst.to_dict()
+
     def set_permissions(self, instance_id: str, **perms: bool) -> dict:
         inst = self.config.get_instance(instance_id)
         for op, val in perms.items():

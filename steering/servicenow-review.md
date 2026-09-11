@@ -56,6 +56,28 @@ sound; not overly permissive.
 
 Report only actionable findings; silence when clean.
 
+## Reviewing a whole application
+
+When asked to "review the <X> application" there are two shapes — pick by how the
+app reaches you:
+
+- **A delivered or exported app** (a vendor update set, or one you exported to move
+  between instances): its contents ARE its update set. Use **`sn_update_set(get)`**
+  with the set's name or sys_id — it returns the set header plus every captured
+  `sys_update_xml` update (payload redacted + capped). Reviewing those updates =
+  reviewing the app. Find the set first with
+  `sn_record(list, table="sys_update_set"|"sys_remote_update_set", query=...)`.
+- **A live installed/authored app on the instance** (no single update set exists):
+  use **`sn_app(get)`** with the scope (e.g. `x_acme_snapcomms`) or `sys_app` sys_id.
+  It returns the `sys_app` header plus a grouped inventory of the app's artifacts by
+  type (business rules, script includes, ACLs, tables, flows, …). This is an
+  INVENTORY — to read a specific artifact's body, drill in with `sn_record(get)` on
+  its table + sys_id. Both tools are read-only and paged (`offset`/`limit`).
+
+Do not assume an installed app has one update set to fetch — it usually does not
+until someone exports it. If unsure which shape applies, check for an existing set
+by name first; if none, review by scope with `sn_app(get)`.
+
 ## Verify
 
 Run ATF suites that already exist (`sn_run_atf_suite`), execute flows, or drive the

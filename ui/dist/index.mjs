@@ -37,19 +37,18 @@ function CountBadge({ count }) {
   return /* @__PURE__ */ jsx(
     "span",
     {
-      style: { marginTop: "-12px" },
-      className: "rounded bg-muted/30 px-2 py-0.5 text-[11px] font-medium text-muted",
+      className: "ml-2 rounded bg-muted/30 px-2 py-0.5 text-[11px] font-medium text-muted",
       children: count
     }
   );
 }
 function PermBadges({ perms }) {
-  const ops = ["create", "read", "update", "delete"];
+  const ops = ["create", "read", "update", "delete"].filter((op) => perms?.[op]);
   return /* @__PURE__ */ jsx("div", { className: "flex gap-1", children: ops.map((op) => /* @__PURE__ */ jsx(
     "span",
     {
-      title: op,
-      className: "rounded px-1.5 py-0.5 text-[10px] font-mono uppercase " + (perms?.[op] ? "bg-blue-500/15 text-blue-400" : "bg-muted/30 text-muted line-through"),
+      title: op.charAt(0).toUpperCase() + op.slice(1),
+      className: "rounded px-1.5 py-0.5 text-[10px] font-mono uppercase bg-blue-500/15 text-blue-400",
       children: op[0]
     },
     op
@@ -128,12 +127,7 @@ function InstanceForm({ edit, onClose, onSaved }) {
           await post("/instances/rename", { id: edit.id, name: f.name.trim() });
         }
         await post("/instances/permissions", { id: edit.id, ...perms });
-        const secrets = Object.fromEntries(
-          ["client_secret", "username", "password"].filter((k) => f[k]).map((k) => [k, f[k]])
-        );
-        if (Object.keys(secrets).length) {
-          await post("/instances", { ...f, id: edit.id, permissions: perms });
-        }
+        await post("/instances", { ...f, id: edit.id, permissions: perms });
         if (f.tester_username !== (edit.tester_username ?? "") || f.tester_password) {
           await post("/instances/tester-credential", {
             id: edit.id,
@@ -390,10 +384,10 @@ function InstanceSwitcher({ onSwitch }) {
       style: form ? void 0 : { maxHeight: "250px", height: "100%" },
       children: /* @__PURE__ */ jsxs3(Card, { children: [
         /* @__PURE__ */ jsxs3("div", { className: "flex items-center justify-between", children: [
-          /* @__PURE__ */ jsxs3("div", { className: "flex items-center gap-2", children: [
-            /* @__PURE__ */ jsx3(CardTitle, { children: "Instances" }),
+          /* @__PURE__ */ jsx3("div", { className: "flex items-center gap-2", children: /* @__PURE__ */ jsxs3(CardTitle, { children: [
+            "Instances ",
             /* @__PURE__ */ jsx3(CountBadge, { count: instances.length })
-          ] }),
+          ] }) }),
           !form && /* @__PURE__ */ jsxs3("div", { className: "group relative", style: { marginTop: "-20px" }, children: [
             /* @__PURE__ */ jsx3(
               "button",
@@ -477,10 +471,10 @@ function AgentsCard() {
     [api, navigate, launcher]
   );
   return /* @__PURE__ */ jsx4("div", { className: "flex h-full flex-col overflow-hidden", style: { maxHeight: "250px", height: "100%" }, children: /* @__PURE__ */ jsxs4(Card2, { children: [
-    /* @__PURE__ */ jsxs4("div", { className: "flex items-center gap-2", children: [
-      /* @__PURE__ */ jsx4(CardTitle2, { children: "Agents" }),
+    /* @__PURE__ */ jsx4("div", { className: "flex items-center gap-2", children: /* @__PURE__ */ jsxs4(CardTitle2, { children: [
+      "Agents ",
       /* @__PURE__ */ jsx4(CountBadge, { count: agents.length })
-    ] }),
+    ] }) }),
     agents.length === 0 ? /* @__PURE__ */ jsx4("p", { className: "text-sm text-muted", children: "No agents bundled with this app." }) : /* @__PURE__ */ jsx4("ul", { className: "max-h-40 space-y-2 overflow-y-auto", children: agents.map((a) => /* @__PURE__ */ jsxs4(
       "li",
       {
@@ -530,12 +524,22 @@ function ActivityLog({ reloadKey }) {
   const [op, setOp] = useState4("");
   const [outcome, setOutcome] = useState4("");
   const [table, setTable] = useState4("");
+  const [fromDate, setFromDate] = useState4("");
+  const [toDate, setToDate] = useState4("");
   const [openIdx, setOpenIdx] = useState4(null);
   const load = useCallback4(() => {
     const qs = new URLSearchParams();
     if (op) qs.set("op", op);
     if (outcome) qs.set("outcome", outcome);
     if (table) qs.set("table", table);
+    if (fromDate) {
+      const t = Date.parse(fromDate + "T00:00:00");
+      if (!Number.isNaN(t)) qs.set("since", String(Math.floor(t / 1e3)));
+    }
+    if (toDate) {
+      const t = Date.parse(toDate + "T23:59:59");
+      if (!Number.isNaN(t)) qs.set("until", String(Math.floor(t / 1e3)));
+    }
     get(`/activity?${qs.toString()}`).then((d) => {
       setEntries(d.entries ?? []);
       setOpenIdx(null);
@@ -543,10 +547,13 @@ function ActivityLog({ reloadKey }) {
       setEntries([]);
       setOpenIdx(null);
     });
-  }, [get, op, outcome, table]);
+  }, [get, op, outcome, table, fromDate, toDate]);
   useEffect3(load, [load, reloadKey]);
   return /* @__PURE__ */ jsxs5(Card3, { children: [
-    /* @__PURE__ */ jsx5(CardTitle3, { children: "Activity log" }),
+    /* @__PURE__ */ jsxs5(CardTitle3, { children: [
+      "Activity log ",
+      /* @__PURE__ */ jsx5(CountBadge, { count: entries.length })
+    ] }),
     /* @__PURE__ */ jsxs5("div", { className: "mb-3 flex flex-wrap items-center gap-2 text-xs", children: [
       /* @__PURE__ */ jsx5("select", { value: op, onChange: (e) => setOp(e.target.value), className: "rounded border border-border bg-transparent px-2 py-1", children: OPS2.map((o) => /* @__PURE__ */ jsx5("option", { value: o, children: o || "all ops" }, o)) }),
       /* @__PURE__ */ jsx5("select", { value: outcome, onChange: (e) => setOutcome(e.target.value), className: "rounded border border-border bg-transparent px-2 py-1", children: OUTCOMES.map((o) => /* @__PURE__ */ jsx5("option", { value: o, children: o || "all outcomes" }, o)) }),
@@ -557,6 +564,42 @@ function ActivityLog({ reloadKey }) {
           onChange: (e) => setTable(e.target.value),
           placeholder: "filter table\u2026",
           className: "rounded border border-border bg-transparent px-2 py-1"
+        }
+      ),
+      /* @__PURE__ */ jsxs5("label", { className: "flex items-center gap-1 text-muted", children: [
+        "from",
+        /* @__PURE__ */ jsx5(
+          "input",
+          {
+            type: "date",
+            value: fromDate,
+            onChange: (e) => setFromDate(e.target.value),
+            className: "rounded border border-border bg-transparent px-2 py-1"
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxs5("label", { className: "flex items-center gap-1 text-muted", children: [
+        "to",
+        /* @__PURE__ */ jsx5(
+          "input",
+          {
+            type: "date",
+            value: toDate,
+            onChange: (e) => setToDate(e.target.value),
+            className: "rounded border border-border bg-transparent px-2 py-1"
+          }
+        )
+      ] }),
+      (fromDate || toDate) && /* @__PURE__ */ jsx5(
+        "button",
+        {
+          type: "button",
+          onClick: () => {
+            setFromDate("");
+            setToDate("");
+          },
+          className: "rounded border border-border px-2 py-1 text-muted hover:bg-muted/20",
+          children: "clear dates"
         }
       )
     ] }),
@@ -597,18 +640,12 @@ function ActivityLog({ reloadKey }) {
           isOpen && /* @__PURE__ */ jsxs5("tr", { className: "border-t border-border/30 bg-muted/5", children: [
             /* @__PURE__ */ jsx5("td", {}),
             /* @__PURE__ */ jsx5("td", { colSpan: 7, className: "py-2 pr-3", children: hasDetail ? /* @__PURE__ */ jsxs5("div", { className: "space-y-2", children: [
-              /* @__PURE__ */ jsxs5("div", { children: [
-                /* @__PURE__ */ jsxs5("div", { className: "mb-1 text-muted", children: [
-                  "sys_id: ",
-                  /* @__PURE__ */ jsx5("span", { className: "font-mono", children: e.sys_id || "\u2014" })
-                ] }),
-                /* @__PURE__ */ jsx5("div", { className: "mb-1 text-muted", children: "Request" }),
-                /* @__PURE__ */ jsx5("pre", { className: "overflow-x-auto rounded border border-border/50 bg-background/50 p-2 text-[11px]", children: pretty(e.request) })
+              /* @__PURE__ */ jsxs5("div", { className: "mb-1 text-muted", children: [
+                "sys_id: ",
+                /* @__PURE__ */ jsx5("span", { className: "font-mono", children: e.sys_id || "\u2014" })
               ] }),
-              /* @__PURE__ */ jsxs5("div", { children: [
-                /* @__PURE__ */ jsx5("div", { className: "mb-1 text-muted", children: "Response" }),
-                /* @__PURE__ */ jsx5("pre", { className: "overflow-x-auto rounded border border-border/50 bg-background/50 p-2 text-[11px]", children: pretty(e.response) })
-              ] }),
+              /* @__PURE__ */ jsx5(PayloadViewer, { label: "Request", value: e.request }),
+              /* @__PURE__ */ jsx5(PayloadViewer, { label: "Response", value: e.response }),
               /* @__PURE__ */ jsx5("p", { className: "text-[10px] text-muted", children: "Sensitive fields are redacted before storage." })
             ] }) : /* @__PURE__ */ jsx5("p", { className: "text-muted", children: "No payload captured for this entry." }) })
           ] }, `${idx}-detail`)
@@ -630,6 +667,74 @@ function pretty(v) {
   } catch {
     return String(v);
   }
+}
+var PREVIEW_LINES = 12;
+function PayloadViewer({ label, value }) {
+  const [query, setQuery] = useState4("");
+  const [expanded, setExpanded] = useState4(false);
+  const text = pretty(value);
+  const allLines = text.split("\n");
+  const q = query.trim().toLowerCase();
+  const matched = q ? allLines.map((line, i) => ({ line, n: i + 1 })).filter((r) => r.line.toLowerCase().includes(q)) : allLines.map((line, i) => ({ line, n: i + 1 }));
+  const shown = expanded || q ? matched : matched.slice(0, PREVIEW_LINES);
+  const truncated = !expanded && !q && matched.length > PREVIEW_LINES;
+  return /* @__PURE__ */ jsxs5("div", { className: "rounded border border-border/50 bg-background/50", children: [
+    /* @__PURE__ */ jsxs5("div", { className: "flex items-center gap-2 border-b border-border/40 px-2 py-1 text-[11px]", children: [
+      /* @__PURE__ */ jsx5("span", { className: "text-muted", children: label }),
+      /* @__PURE__ */ jsxs5("span", { className: "text-muted/60", children: [
+        allLines.length,
+        " lines"
+      ] }),
+      /* @__PURE__ */ jsx5(
+        "input",
+        {
+          value: query,
+          onChange: (ev) => setQuery(ev.target.value),
+          placeholder: "search\u2026",
+          className: "ml-auto w-28 rounded border border-border/50 bg-transparent px-1.5 py-0.5"
+        }
+      ),
+      /* @__PURE__ */ jsx5(
+        "button",
+        {
+          type: "button",
+          onClick: () => setExpanded((x) => !x),
+          className: "rounded border border-border/50 px-1.5 py-0.5 hover:bg-muted/20",
+          title: expanded ? "Collapse" : "Expand",
+          children: expanded ? "Collapse" : "Expand"
+        }
+      )
+    ] }),
+    /* @__PURE__ */ jsxs5("div", { className: "max-h-80 overflow-y-auto font-mono text-[11px] leading-relaxed", children: [
+      shown.length === 0 ? /* @__PURE__ */ jsx5("div", { className: "px-2 py-1 text-muted", children: "no matching lines" }) : shown.map((r) => /* @__PURE__ */ jsxs5("div", { className: "flex", children: [
+        /* @__PURE__ */ jsx5("span", { className: "select-none border-r border-border/30 px-2 text-right text-muted/50", style: { minWidth: "3ch" }, children: r.n }),
+        /* @__PURE__ */ jsx5("span", { className: "whitespace-pre-wrap break-all px-2", children: highlight(r.line, q) })
+      ] }, r.n)),
+      truncated && /* @__PURE__ */ jsxs5(
+        "button",
+        {
+          type: "button",
+          onClick: () => setExpanded(true),
+          className: "w-full px-2 py-1 text-left text-muted hover:bg-muted/20",
+          children: [
+            "\u2026",
+            matched.length - PREVIEW_LINES,
+            " more lines \u2014 expand"
+          ]
+        }
+      )
+    ] })
+  ] });
+}
+function highlight(line, q) {
+  if (!q) return line;
+  const idx = line.toLowerCase().indexOf(q);
+  if (idx === -1) return line;
+  return /* @__PURE__ */ jsxs5(Fragment2, { children: [
+    line.slice(0, idx),
+    /* @__PURE__ */ jsx5("mark", { className: "bg-yellow-400/40", children: line.slice(idx, idx + q.length) }),
+    line.slice(idx + q.length)
+  ] });
 }
 
 // src/App.tsx

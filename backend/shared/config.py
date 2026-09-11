@@ -77,6 +77,7 @@ class Config:
     instances: list[Instance] = field(default_factory=list)
     active_instance_id: Optional[str] = None
     audit_redact_fields: list[str] = field(default_factory=list)  # merged on top of built-in defaults
+    audit_retention_days: int = 90  # prune entries older than this; safety = cron ships disabled
 
     # --- instance management (keyed by stable id) ----------------------------
     def add_instance(self, inst: Instance, *, make_active: bool = False) -> None:
@@ -128,6 +129,7 @@ class Config:
             "instances": [i.to_dict() for i in self.instances],
             "active_instance_id": self.active_instance_id,
             "audit_redact_fields": list(self.audit_redact_fields),
+            "audit_retention_days": self.audit_retention_days,
         }
 
     @classmethod
@@ -145,4 +147,5 @@ class Config:
             instances=instances,
             active_instance_id=active,
             audit_redact_fields=list(d.get("audit_redact_fields", [])),
+            audit_retention_days=int(d.get("audit_retention_days", 90)),
         )

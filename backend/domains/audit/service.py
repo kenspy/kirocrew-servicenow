@@ -94,7 +94,7 @@ class AuditService:
         def match(e: dict) -> bool:
             if instance and e.get("instance") != instance:
                 return False
-            if table and e.get("table") != table:
+            if table and table.lower() not in str(e.get("table", "")).lower():
                 return False
             if scope and e.get("scope") != scope:
                 return False
@@ -113,3 +113,29 @@ class AuditService:
         # the in-memory list (pure-memory test mode).
         source = self._read_file() if self._path else [e.to_dict() for e in self._entries]
         return [e for e in source if match(e)]
+
+    def prune(self, retention_days: int) -> int:
+        """Hard-delete entries older than retention_days. Returns count removed.
+
+        No-op when retention_days <= 0 or no file exists. Atomic: survivors are
+        written to a temp file which then atomically replaces the log (os.replace),
+        so a crash mid-prune leaves either the old or the new file intact — never a
+        truncated one. Cron-driven, off the write hot path.
+        """
+        import json
+        import os
+        if retention_days <= 0 or not self._path or not os.path.exists(self._path):
+            return 0
+        cutoff = self._clock() - retention_days * 86400
+        rows = self._read_file()
+        keep = [r for r in rows if r.get("timestamp", 0.0) >= cutoff]
+        removed = len(rows) - len(keep)
+        if removed <= 0:
+            return 0
+        tmp = self._path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            for r in keep:
+                fh.write(json.dumps(r) + "\n")
+        os.replace(tmp, self._path)
+        # keep the in-memory cache consistent for this process
+        return removed

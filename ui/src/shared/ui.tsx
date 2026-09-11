@@ -34,8 +34,7 @@ export function StatusPill({ ok, label }: { ok: boolean; label: string }) {
 export function CountBadge({ count }: { count: number }) {
   return (
     <span
-      style={{ marginTop: '-12px' }}
-      className="rounded bg-muted/30 px-2 py-0.5 text-[11px] font-medium text-muted"
+      className="ml-2 rounded bg-muted/30 px-2 py-0.5 text-[11px] font-medium text-muted"
     >
       {count}
     </span>
@@ -43,17 +42,14 @@ export function CountBadge({ count }: { count: number }) {
 }
 
 export function PermBadges({ perms }: { perms: Record<string, boolean> }) {
-  const ops = ['create', 'read', 'update', 'delete'] as const
+  const ops = (['create', 'read', 'update', 'delete'] as const).filter((op) => perms?.[op])
   return (
     <div className="flex gap-1">
       {ops.map((op) => (
         <span
           key={op}
-          title={op}
-          className={
-            'rounded px-1.5 py-0.5 text-[10px] font-mono uppercase ' +
-            (perms?.[op] ? 'bg-blue-500/15 text-blue-400' : 'bg-muted/30 text-muted line-through')
-          }
+          title={op.charAt(0).toUpperCase() + op.slice(1)}
+          className="rounded px-1.5 py-0.5 text-[10px] font-mono uppercase bg-blue-500/15 text-blue-400"
         >
           {op[0]}
         </span>

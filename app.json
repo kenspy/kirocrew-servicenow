@@ -68,11 +68,21 @@
       {
         "route": "/servicenow",
         "label": "ServiceNow",
-        "icon": "Workflow"
+        "icon": "Workflow",
+        "order": 100
       }
     ]
   },
-  "crons": [],
+  "crons": [
+    {
+      "name": "[ServiceNow] Audit Log Retention (90 days)",
+      "every": 86400,
+      "script": "~/.kiro/crew/crons/servicenow_prune_audit.py:prune_audit",
+      "persistent_session": false,
+      "silent": true,
+      "enabled": true
+    }
+  ],
   "agents": [
     "agents/servicenow-assistant.json",
     "agents/servicenow-admin.json",

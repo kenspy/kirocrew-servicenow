@@ -50,6 +50,32 @@ def test_rename_instance():
     assert svc.config.get_instance(dev["id"]).name == "development"
 
 
+def test_update_auth_in_place_no_duplicate():
+    """Editing an instance updates it in place (regression: edit created a
+    second, duplicate instance because the route ignored the incoming id)."""
+    svc = InstancesService(Config())
+    dev = svc.register("dev", "https://old.service-now.com", client_id="old-cid")
+    d = svc.update_auth(
+        dev["id"], url="https://new.service-now.com",
+        auth_kind="basic", client_id="new-cid",
+    )
+    # same id, updated fields, and STILL only one instance
+    assert d["id"] == dev["id"]
+    assert d["url"] == "https://new.service-now.com"
+    assert d["auth"]["kind"] == "basic"
+    assert d["auth"]["client_id"] == "new-cid"
+    assert len(svc.list()) == 1
+
+
+def test_update_auth_blank_fields_keep_existing():
+    svc = InstancesService(Config())
+    dev = svc.register("dev", "https://old.service-now.com", client_id="cid")
+    svc.update_auth(dev["id"], url="", auth_kind="", client_id="")
+    inst = svc.config.get_instance(dev["id"])
+    assert inst.url == "https://old.service-now.com"
+    assert inst.auth.client_id == "cid"
+
+
 def test_deactivate():
     svc = InstancesService(Config())
     dev = svc.register("dev", "u", make_active=True)

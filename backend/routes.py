@@ -152,27 +152,64 @@ async def status(request, ctx):
 async def activity_log(request, ctx):
     c = get_container()
     q = request.query
+
+    def _num(key):
+        v = q.get(key, "")
+        try:
+            return float(v) if v else None
+        except (TypeError, ValueError):
+            return None
+
     entries = c.audit.query(
         instance=q.get("instance", ""), table=q.get("table", ""),
         scope=q.get("scope", ""), op=q.get("op", ""), outcome=q.get("outcome", ""),
+        since=_num("since"), until=_num("until"),
     )
     return _json({"entries": entries})
 
 
 async def register_instance(request, ctx):
-    """Register a new instance. Secrets are written to secure storage, never returned."""
+    """Register a new instance, OR update an existing one in place.
+
+    If the payload carries an ``id`` that matches a registered instance, this is
+    an EDIT: the instance's non-secret connection fields, secrets, and
+    permissions are updated in place (no new instance is created). Otherwise a
+    new instance is registered. Secrets are written to secure storage, never
+    returned.
+    """
     body = await request.json()
     c = get_container()
-    d = c.instances.register(
-        body["name"], body["url"],
-        auth_kind=body.get("auth_kind", "client_credentials"),
-        client_id=body.get("client_id", ""),
-        make_active=body.get("make_active", False),
-    )
-    new_id = d["id"]
-    # persist any supplied secrets write-only, keyed by the new instance id.
+
+    existing_id = body.get("id")
+    is_update = False
+    if existing_id:
+        try:
+            c.instances.config.get_instance(existing_id)  # validates existence
+            is_update = True
+        except KeyError:
+            is_update = False  # stale/unknown id → fall through to register
+
+    if is_update:
+        target_id = existing_id
+        d = c.instances.update_auth(
+            target_id,
+            url=body.get("url", ""),
+            auth_kind=body.get("auth_kind", ""),
+            client_id=body.get("client_id", ""),
+        )
+    else:
+        d = c.instances.register(
+            body["name"], body["url"],
+            auth_kind=body.get("auth_kind", "client_credentials"),
+            client_id=body.get("client_id", ""),
+            make_active=body.get("make_active", False),
+        )
+        target_id = d["id"]
+
+    # persist any supplied secrets write-only, keyed by the instance id.
     # tester_password follows the mask-strip rule (unchanged sentinel is not a real
-    # value); tester_username is plaintext.
+    # value); tester_username is plaintext. On update, blank secret fields are
+    # simply omitted here → existing secrets are kept.
     secrets = {
         k: body[k] for k in ("client_secret", "username", "password")
         if body.get(k)
@@ -181,16 +218,17 @@ async def register_instance(request, ctx):
         secrets["tester_username"] = body["tester_username"]
     if body.get("tester_password") and body["tester_password"] != SECRET_MASK:
         secrets["tester_password"] = body["tester_password"]
-    c.save_instance_secrets(new_id, secrets)
+    if secrets:
+        c.save_instance_secrets(target_id, secrets)
     # apply supplied per-op permissions (register defaults read-on/writes-off)
     perms = body.get("permissions")
     if isinstance(perms, dict):
-        d = c.instances.set_permissions(new_id, **{
+        d = c.instances.set_permissions(target_id, **{
             k: bool(v) for k, v in perms.items()
             if k in ("read", "create", "update", "delete")
         })
     c.save()
-    return _json(d, status=201)
+    return _json(d, status=200 if is_update else 201)
 
 
 async def test_connection(request, ctx):

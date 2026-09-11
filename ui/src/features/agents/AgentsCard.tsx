@@ -58,8 +58,7 @@ export function AgentsCard() {
     <div className="flex h-full flex-col overflow-hidden" style={{ maxHeight: '250px', height: '100%' }}>
       <Card>
         <div className="flex items-center gap-2">
-          <CardTitle>Agents</CardTitle>
-          <CountBadge count={agents.length} />
+          <CardTitle>Agents <CountBadge count={agents.length} /></CardTitle>
         </div>
         {agents.length === 0 ? (
           <p className="text-sm text-muted">No agents bundled with this app.</p>
