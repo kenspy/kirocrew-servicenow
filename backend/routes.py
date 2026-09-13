@@ -27,6 +27,10 @@ def _json(data, status=200):
 
 SECRET_MASK = "***************"
 
+# Cache for bundled agent configs — parsed once at first request, never changes
+# at runtime (agent JSON files are only reloaded on gateway restart).
+_agents_cache: list | None = None
+
 
 async def list_instances(request, ctx):
     c = get_container()
@@ -147,6 +151,26 @@ async def status(request, ctx):
     """Connection/safety status for the active instance (from sn_whoami)."""
     c = get_container()
     return _json(c.whoami())
+
+
+async def set_evidence_path(request, ctx):
+    """Set or clear the evidence folder path for an instance.
+
+    The evidence folder is the base directory where browser-lane test artifacts
+    (videos and screenshots) are saved. The @browser MCP server creates two
+    subdirectories underneath: sessions/video/ and sessions/screenshots/.
+    Empty path clears the setting, reverting to $KIROCREW_SCRATCH (session temp).
+    """
+    body = await request.json()
+    c = get_container()
+    instance_id = body.get("id", "")
+    evidence_path = body.get("evidence_path", "")
+    try:
+        d = c.instances.update_evidence_path(instance_id, evidence_path)
+        c.save()
+        return _json(d)
+    except KeyError:
+        return _json({"error": f"instance not found: {instance_id}"}, status=404)
 
 
 async def activity_log(request, ctx):
@@ -276,7 +300,14 @@ async def list_agents(request, ctx):
     Reads the manifest's agents[] entries and the referenced config files,
     returning name/description/capability. Fail-soft: a missing or malformed
     config is skipped rather than failing the whole list.
+
+    Result is cached in _agents_cache after the first successful read — the
+    agent manifest never changes at runtime (only on gateway restart), so
+    re-reading it on every page load is pure waste.
     """
+    global _agents_cache
+    if _agents_cache is not None:
+        return _json({"agents": _agents_cache})
     c = get_container()  # noqa: F841 - reserved for future per-instance agent hints
     # routes.py lives at <app_dir>/backend/routes.py, so the app root is two levels up.
     app_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -299,7 +330,254 @@ async def list_agents(request, ctx):
                 continue
     except (OSError, ValueError):
         pass
+    if agents:  # only cache a successful read; retry on next request if empty
+        _agents_cache = agents
     return _json({"agents": agents})
+
+
+async def browser_stream_ws(request, ctx):
+    """WebSocket proxy: connects to the @browser MCP server's local CDP relay
+    and forwards JPEG frames + cursor events to the UI canvas.
+
+    The @browser server writes stream_port to the registry after starting its
+    relay; this handler reads that port and proxies the WebSocket connection.
+    """
+    try:
+        import websockets
+        from aiohttp import web as _web
+    except ImportError:
+        return _json({"error": "websockets not installed"}, status=500)
+
+    session_id = request.match_info.get("session_id", "")
+    try:
+        from backend.mcp_tools.browser_registry import get_session
+        entry = get_session(session_id)
+    except Exception:
+        entry = None
+    if not entry:
+        return _json({"error": "session not found"}, status=404)
+    stream_port = entry.get("stream_port")
+    if not stream_port:
+        return _json({"error": "stream not ready — session may still be starting"},
+                     status=503)
+
+    # Upgrade to WebSocket
+    ws = _web.WebSocketResponse()
+    await ws.prepare(request)
+
+    try:
+        async with websockets.connect(f"ws://127.0.0.1:{stream_port}") as relay:
+            async def relay_to_client():
+                async for msg in relay:
+                    if ws.closed:
+                        break
+                    await ws.send_str(msg)
+
+            import asyncio as _asyncio
+            relay_task = _asyncio.ensure_future(relay_to_client())
+            try:
+                async for msg in ws:
+                    pass  # client is read-only (watch-only mode)
+            finally:
+                relay_task.cancel()
+    except Exception as exc:
+        logger.warning("Stream proxy error for %s: %s", session_id, exc)
+    return ws
+
+
+async def list_session_screenshots(request, ctx):
+    """List PNG screenshot files in a session's screenshots directory.
+
+    Returns absolute paths the media route can serve.
+    Restricted to the evidence folder for security.
+    """
+    import sys as _sys, os as _os
+    from pathlib import Path as _Path
+    _app_root = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+    if _app_root not in _sys.path:
+        _sys.path.insert(0, _app_root)
+    dir_str = request.rel_url.query.get("dir", "")
+    if not dir_str:
+        return _json({"files": []})
+    try:
+        from backend.mcp_tools.browser_registry import registry_path
+        allowed_roots = [str(registry_path().parent)]
+        try:
+            from backend.container import get_container
+            inst = get_container().config.get_active()
+            if inst.evidence_path:
+                allowed_roots.append(str(_Path(inst.evidence_path).expanduser()))
+        except Exception:
+            pass
+        d = _Path(dir_str).resolve()
+        allowed = any(str(d).startswith(r) for r in allowed_roots)
+        if not allowed or not d.is_dir():
+            return _json({"files": []})
+        files = sorted(
+            str(p) for p in d.iterdir()
+            if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp")
+        )
+        return _json({"files": files})
+    except Exception as exc:
+        logger.warning("list_session_screenshots failed: %s", exc)
+        return _json({"files": []})
+
+
+async def serve_session_media(request, ctx):
+    """Serve a local browser session media file (video or screenshot).
+
+    Restricted to files under the browser-sessions evidence folder to prevent
+    arbitrary filesystem reads. The path is passed as a query parameter.
+    """
+    import sys as _sys, os as _os, mimetypes as _mimetypes
+    from pathlib import Path as _Path
+    _app_root = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+    if _app_root not in _sys.path:
+        _sys.path.insert(0, _app_root)
+    file_path_str = request.rel_url.query.get("path", "")
+    if not file_path_str:
+        return _json({"error": "path required"}, status=400)
+    try:
+        from backend.mcp_tools.browser_registry import registry_path
+        # Allowed roots: the browser-sessions registry dir and its parent (evidence folder)
+        allowed_roots = [
+            str(registry_path().parent),  # app-data/.../browser-sessions/
+        ]
+        # Also allow the configured evidence folder path from config
+        try:
+            from backend.container import get_container
+            c = get_container()
+            inst = c.config.get_active()
+            if inst.evidence_path:
+                allowed_roots.append(str(_Path(inst.evidence_path).expanduser()))
+        except Exception:
+            pass
+        file_path = _Path(file_path_str).resolve()
+        # Security: file must be under one of the allowed roots
+        allowed = any(
+            str(file_path).startswith(root) for root in allowed_roots
+        )
+        if not allowed or not file_path.exists() or not file_path.is_file():
+            return _json({"error": "file not found or not permitted"}, status=404)
+        mime, _ = _mimetypes.guess_type(str(file_path))
+        mime = mime or "application/octet-stream"
+        file_size = file_path.stat().st_size
+
+        # Support HTTP Range requests so the browser <video> element can seek.
+        range_header = request.headers.get("Range", "")
+        if range_header and range_header.startswith("bytes="):
+            # Parse "bytes=start-end"
+            parts = range_header[6:].split("-")
+            start = int(parts[0]) if parts[0] else 0
+            end = int(parts[1]) if len(parts) > 1 and parts[1] else file_size - 1
+            end = min(end, file_size - 1)
+            length = end - start + 1
+            with open(file_path, "rb") as fh:
+                fh.seek(start)
+                data = fh.read(length)
+            return web.Response(
+                status=206,
+                body=data,
+                content_type=mime,
+                headers={
+                    "Content-Range": f"bytes {start}-{end}/{file_size}",
+                    "Accept-Ranges": "bytes",
+                    "Content-Length": str(length),
+                    "Cache-Control": "no-cache",
+                },
+            )
+        # Full file response with Accept-Ranges so the browser knows it can seek
+        return web.Response(
+            body=file_path.read_bytes(),
+            content_type=mime,
+            headers={
+                "Accept-Ranges": "bytes",
+                "Content-Length": str(file_size),
+                "Cache-Control": "no-cache",
+            },
+        )
+    except Exception as exc:
+        return _json({"error": str(exc)}, status=500)
+
+
+async def list_browser_sessions_history(request, ctx):
+    """Return the last N completed browser sessions from history.jsonl.
+
+    Written by browser_server.py when a session is closed. Each entry has
+    session_id, agent, created_at, closed_at, video_path, screenshot_dir.
+    Returns most-recent-first, capped at limit (default 50).
+    """
+    import sys as _sys, os as _os, json as _jsonlib
+    _app_root = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+    if _app_root not in _sys.path:
+        _sys.path.insert(0, _app_root)
+    try:
+        from backend.mcp_tools.browser_registry import registry_path
+        history_path = registry_path().parent / "history.jsonl"
+        limit = int(request.rel_url.query.get("limit", "50"))
+        sessions = []
+        if history_path.exists():
+            lines = history_path.read_text(encoding="utf-8").splitlines()
+            for line in lines[-limit * 2:]:  # read extra to allow limit after parse
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    sessions.append(_jsonlib.loads(line))
+                except ValueError:
+                    continue
+        sessions = list(reversed(sessions))[:limit]
+    except Exception as _exc:
+        logger.warning("list_browser_sessions_history failed: %s", _exc)
+        sessions = []
+    return _json({"sessions": sessions})
+
+
+async def list_browser_sessions(request, ctx):
+    """Return currently active browser sessions from the shared registry.
+
+    The @browser MCP server writes session state to a registry JSON in
+    ~/.kiro/crew/app-data/servicenow/browser-sessions/registry.json; this route
+    reads it so the Sessions card can display and manage active sessions.
+    Fail-soft: returns [] when no registry exists (no browser session has been started).
+    Stale detection: sessions whose stream_port is set but not connectable are
+    automatically pruned (the MCP server process died without cleaning up).
+    """
+    import sys as _sys, os as _os
+    # Ensure the app root is importable (routes.py is at <app>/backend/routes.py)
+    _app_root = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+    if _app_root not in _sys.path:
+        _sys.path.insert(0, _app_root)
+    try:
+        from backend.mcp_tools.browser_registry import list_sessions
+        sessions = list_sessions()
+    except Exception as _exc:
+        logger.warning("list_browser_sessions failed: %s", _exc)
+        sessions = []
+    return _json({"sessions": sessions})
+
+
+async def stop_browser_session(request, ctx):
+    """Set the stop_requested flag on a browser session."""
+    import sys as _sys, os as _os
+    _app_root = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+    if _app_root not in _sys.path:
+        _sys.path.insert(0, _app_root)
+    session_id = request.match_info.get("session_id", "")
+    try:
+        from backend.mcp_tools.browser_registry import get_session, set_stop_requested
+        entry = get_session(session_id)
+        if not entry:
+            return _json({"ok": False, "error": "session not found"}, status=404)
+        # Signal the live MCP server (if running) to close gracefully
+        set_stop_requested(session_id)
+        # Immediately remove from registry so the UI card clears without waiting
+        # for the MCP server to clean up (handles dead/stale sessions too)
+        from backend.mcp_tools.browser_registry import remove_session
+        remove_session(session_id)
+        return _json({"ok": True})
+    except Exception as exc:
+        return _json({"ok": False, "error": str(exc)}, status=500)
 
 
 def register_routes(ctx=None):
@@ -327,6 +605,13 @@ def register_routes(ctx=None):
         AppRoute("POST", "/instances/tester-credential/clear", clear_tester_credential),
         AppRoute("GET", "/instances/tester-credential", get_tester_credential),
         AppRoute("GET", "/status", status),
+        AppRoute("POST", "/instances/evidence-path", set_evidence_path),
         AppRoute("GET", "/activity", activity_log),
         AppRoute("GET", "/agents", list_agents),
+        AppRoute("GET", "/browser/sessions", list_browser_sessions),
+        AppRoute("GET", "/browser/sessions/history", list_browser_sessions_history),
+        AppRoute("GET", "/browser/sessions/media", serve_session_media),
+        AppRoute("GET", "/browser/sessions/screenshots", list_session_screenshots),
+        AppRoute("GET", "/browser/sessions/{session_id}/stream", browser_stream_ws),
+        AppRoute("DELETE", "/browser/sessions/{session_id}", stop_browser_session),
     ]

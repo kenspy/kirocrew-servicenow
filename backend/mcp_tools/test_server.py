@@ -9,10 +9,18 @@ from backend.mcp_tools.registry import TOOLS
 
 
 class SeededContainer(Container):
-    """Container with a FakeClient injected, bypassing real auth/HTTP."""
+    """Container with a FakeClient injected, bypassing real auth/HTTP.
+
+    Audit log is kept in-memory only (no path) so test runs never pollute the
+    real app-data audit.jsonl.
+    """
 
     def __init__(self, fake: FakeClient, config: Config):
         super().__init__(config)
+        # Override the audit service with a pure-memory version so tests don't
+        # write to the real audit log on disk.
+        from backend.domains.audit.service import AuditService
+        self.audit = AuditService()  # no path = in-memory only
         self._fake = fake
 
     def _client(self):

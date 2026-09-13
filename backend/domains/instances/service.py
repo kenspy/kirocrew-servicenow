@@ -42,20 +42,23 @@ class InstancesService:
 
     def update_auth(self, instance_id: str, *, url: str = "", auth_kind: str = "",
                     client_id: str = "") -> dict:
-        """Update an existing instance's non-secret connection fields in place.
-
-        Keyed by the stable id — secrets are handled separately via
-        save_instance_secrets. Empty args are left unchanged.
-        """
+        """Update an existing instance's non-secret connection fields in place."""
         inst = self.config.get_instance(instance_id)
         if url:
             inst.url = url
         if auth_kind:
             inst.auth.kind = auth_kind
-        # client_id may legitimately be cleared, so update it whenever the key
-        # was provided (non-empty) — a blank keeps the existing value.
         if client_id:
             inst.auth.client_id = client_id
+        return inst.to_dict()
+
+    def update_evidence_path(self, instance_id: str, evidence_path: str) -> dict:
+        """Set (or clear) the evidence folder path for an instance.
+
+        Empty string clears it, reverting to the default ($KIROCREW_SCRATCH).
+        """
+        inst = self.config.get_instance(instance_id)
+        inst.evidence_path = evidence_path.strip()
         return inst.to_dict()
 
     def set_permissions(self, instance_id: str, **perms: bool) -> dict:

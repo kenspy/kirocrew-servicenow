@@ -13,6 +13,7 @@ interface Instance {
   secret_masked?: string
   tester_username?: string
   tester_password_masked?: string
+  evidence_path?: string
   permissions: Record<string, boolean>
 }
 
@@ -74,7 +75,7 @@ export function InstanceSwitcher({ onSwitch }: { onSwitch?: () => void }) {
           {instances.map((i) => (
             <li key={i.id} className="flex items-center justify-between py-2">
               <button
-                onClick={() => setForm({ id: i.id, name: i.name, url: i.url, active: i.active, auth_kind: i.auth?.kind, client_id: i.auth?.client_id, secret_masked: i.secret_masked, tester_username: i.tester_username, tester_password_masked: i.tester_password_masked, permissions: i.permissions })}
+                onClick={() => setForm({ id: i.id, name: i.name, url: i.url, active: i.active, auth_kind: i.auth?.kind, client_id: i.auth?.client_id, secret_masked: i.secret_masked, tester_username: i.tester_username, tester_password_masked: i.tester_password_masked, permissions: i.permissions, evidence_path: i.evidence_path })}
                 className="min-w-0 flex-1 text-left hover:opacity-80"
                 title="Edit this instance"
               >

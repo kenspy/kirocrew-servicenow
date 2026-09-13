@@ -51,6 +51,7 @@ class Instance:
     id: str = field(default_factory=lambda: uuid4().hex)
     auth: AuthConfig = field(default_factory=AuthConfig)
     permissions: Permissions = field(default_factory=Permissions)
+    evidence_path: str = ""  # base folder for videos + screenshots; "" = use scratch
 
     def to_dict(self) -> dict:
         return {
@@ -59,6 +60,7 @@ class Instance:
             "url": self.url,
             "auth": asdict(self.auth),
             "permissions": self.permissions.to_dict(),
+            "evidence_path": self.evidence_path,
         }
 
     @classmethod
@@ -69,6 +71,7 @@ class Instance:
             url=d["url"],
             auth=AuthConfig(**(d.get("auth") or {})),
             permissions=Permissions.from_dict(d.get("permissions")),
+            evidence_path=d.get("evidence_path", ""),
         )
 
 

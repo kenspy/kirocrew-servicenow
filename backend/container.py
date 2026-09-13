@@ -274,6 +274,7 @@ class Container:
             return {"instance": inst.name, "read": False,
                     "note": "read disabled for this instance"}
         return {
+            "id": inst.id,
             "instance": inst.name,
             "url": inst.url,
             "permissions": inst.permissions.to_dict(),
@@ -285,13 +286,24 @@ _container: Optional[Container] = None
 
 
 def get_container() -> Container:
-    global _container
-    if _container is None:
-        _container = Container()
-    return _container
+    """Return a Container with config freshly loaded from disk on every call.
+
+    The singleton pattern caused a stale-active-instance bug: if the user
+    changed the active instance via the UI (which writes config.json), the MCP
+    server process kept returning the old active instance because its in-memory
+    Config was never refreshed.  Loading fresh per-call is cheap (one small JSON
+    read) and is the correct behaviour for a stateless request handler.
+
+    The ``_container`` global is honoured when set (test seam via
+    ``set_container``) so unit tests can inject a pre-built Container; outside
+    tests it is always ``None`` and a fresh Container is constructed.
+    """
+    if _container is not None:
+        return _container
+    return Container()
 
 
-def set_container(c: Container) -> None:
-    """Test seam."""
+def set_container(c: Optional[Container]) -> None:
+    """Test seam — inject a pre-built Container (or None to clear)."""
     global _container
     _container = c

@@ -38,8 +38,10 @@ export function InstanceForm({ edit, onClose, onSaved }: Props) {
     // Impersonator (browser-lane) credential — separate from the auth secret above.
     tester_username: edit?.tester_username ?? '',
     tester_password: edit?.tester_password_masked ?? '',
+    // Evidence folder for browser-lane test artifacts (videos + screenshots).
+    evidence_path: (edit as any)?.evidence_path ?? '',
   })
-  const [tab, setTab] = useState<'connection' | 'impersonator'>('connection')
+  const [tab, setTab] = useState<'connection' | 'impersonator' | 'settings'>('connection')
   const [perms, setPerms] = useState<Record<string, boolean>>(
     edit?.permissions ?? { read: true, create: false, update: false, delete: false },
   )
@@ -91,6 +93,11 @@ export function InstanceForm({ edit, onClose, onSaved }: Props) {
             tester_password: f.tester_password,
           })
         }
+        // persist evidence folder setting (always — blank clears it)
+        await post('/instances/evidence-path', {
+          id: edit.id,
+          evidence_path: f.evidence_path,
+        })
       } else {
         // New instances are registered INACTIVE — the user activates deliberately
         // once the instance is configured and its token verified. tester_* fields
@@ -198,6 +205,13 @@ export function InstanceForm({ edit, onClose, onSaved }: Props) {
             <span className="h-1.5 w-1.5 rounded-full bg-green-500" title="Impersonator credential set" />
           )}
         </button>
+        <button
+          type="button"
+          onClick={() => setTab('settings')}
+          className={'px-2 py-1 text-xs ' + (tab === 'settings' ? 'border-b-2 border-blue-500 text-foreground' : 'text-muted hover:text-foreground')}
+        >
+          Settings
+        </button>
       </div>
 
       {tab === 'connection' && (
@@ -253,6 +267,27 @@ export function InstanceForm({ edit, onClose, onSaved }: Props) {
             Clear impersonator credential
           </button>
         )}
+      </div>
+      )}
+
+      {tab === 'settings' && (
+      <div className="space-y-3">
+        <p className="text-[11px] text-muted">
+          Configure where browser-lane test artifacts are saved.
+        </p>
+        <label className="block text-xs">
+          <span className="text-muted">Session folder</span>
+          <input
+            type="text"
+            value={form.evidence_path}
+            onChange={(e) => set('evidence_path', e.target.value)}
+            placeholder="~/Documents/ServiceNow/evidence  (blank = session temp)"
+            className="mt-0.5 w-full rounded border border-border bg-transparent px-2 py-1 font-mono text-[11px]"
+          />
+          <span className="mt-0.5 block text-[10px] text-muted">
+            Videos → <code>{'<folder>/sessions/video/'}</code> · Screenshots → <code>{'<folder>/sessions/screenshots/'}</code>
+          </span>
+        </label>
       </div>
       )}
 

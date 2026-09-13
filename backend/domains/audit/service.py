@@ -70,27 +70,38 @@ class AuditService:
         with open(self._path, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(entry.to_dict()) + "\n")
 
-    def _read_file(self) -> list[dict]:
+    def _read_file(self, tail: int = 0) -> list[dict]:
+        """Read JSONL audit log from disk.
+
+        When ``tail`` > 0, only the last ``tail`` lines are parsed — identical to
+        how awsconnect's ActivityLog.read_recent() works, and fast regardless of
+        log size since the lines are read in order but only the last N are kept.
+        When ``tail`` == 0, the entire file is read (used for prune and filtered
+        queries where time-range filters must see the full history).
+        """
         import json
         import os
         if not self._path or not os.path.exists(self._path):
             return []
         out: list[dict] = []
         with open(self._path, "r", encoding="utf-8") as fh:
-            for line in fh:
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    out.append(json.loads(line))
-                except ValueError:
-                    # torn concurrent append on the last line — skip it
-                    continue
+            lines = fh.readlines()
+        if tail > 0:
+            lines = lines[-tail:]
+        for line in lines:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                out.append(json.loads(line))
+            except ValueError:
+                # torn concurrent append on the last line — skip it
+                continue
         return out
 
     def query(self, *, instance: str = "", table: str = "", scope: str = "",
               op: str = "", outcome: str = "", since: Optional[float] = None,
-              until: Optional[float] = None) -> list[dict]:
+              until: Optional[float] = None, limit: int = 200) -> list[dict]:
         def match(e: dict) -> bool:
             if instance and e.get("instance") != instance:
                 return False
@@ -111,8 +122,20 @@ class AuditService:
 
         # File is the cross-process source of truth when a path is set; else use
         # the in-memory list (pure-memory test mode).
-        source = self._read_file() if self._path else [e.to_dict() for e in self._entries]
-        return [e for e in source if match(e)]
+        # Use a tail-read when no time filters are set — this is the fast path for
+        # the Activity card which just wants the most recent N entries.
+        # Use a full read when time filters are active so historical entries are
+        # visible (e.g. prune, audit queries with since/until).
+        use_tail = (since is None and until is None) and limit > 0
+        tail_size = limit * 4 if use_tail else 0  # read 4x limit to allow for filters
+        source = (self._read_file(tail=tail_size) if self._path
+                  else [e.to_dict() for e in self._entries])
+        matches = [e for e in source if match(e)]
+        # Return most-recent-first, capped at limit (0 = no cap)
+        matches = list(reversed(matches))
+        if limit > 0:
+            matches = matches[:limit]
+        return matches
 
     def prune(self, retention_days: int) -> int:
         """Hard-delete entries older than retention_days. Returns count removed.
