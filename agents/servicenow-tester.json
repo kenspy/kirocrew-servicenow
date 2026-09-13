@@ -42,7 +42,7 @@
   ],
   "resources": [
     "file://.kiro/steering/**/*.md",
-    "skill://skills/servicenow-developer/SKILL.md"
+    "skill://skills/servicenow-development/SKILL.md"
   ],
   "mcpServers": {
     "core": {

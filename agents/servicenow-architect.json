@@ -31,7 +31,7 @@
   ],
   "resources": [
     "file://.kiro/steering/**/*.md",
-    "skill://skills/servicenow-developer/SKILL.md"
+    "skill://skills/servicenow-development/SKILL.md"
   ],
   "welcomeMessage": "ServiceNow architect ready. What solution should we design? I'll plan it as Requirements \u2192 Design \u2192 Tasks before anyone builds.",
   "mcpServers": {

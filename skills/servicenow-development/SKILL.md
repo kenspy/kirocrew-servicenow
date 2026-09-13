@@ -1,5 +1,5 @@
 ---
-name: servicenow-developer
+name: servicenow-development
 description: "Develop ServiceNow integrations from a spec — read the instance, plan the change as Requirements → Design → Tasks, build it across the API lane (sn_* tools + the provisioner) and the browser lane (Playwright for Flow Designer / spoke wizard / UI-only steps), and verify it. Load when building or reviewing a ServiceNow integration, spoke, flow, or scoped-app change, or generating agile-story worknotes."
 ---
 

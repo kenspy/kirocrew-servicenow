@@ -23,7 +23,7 @@ servicenow/
 ├── agents/               8 agent definitions (*.json)
 ├── steering/             per-agent steering docs (for the ServiceNow specialist agents,
 │                         NOT for repo/dev tooling — don't put git rules here)
-├── skills/servicenow-developer/   the developer workflow skill
+├── skills/servicenow-development/   the integration-development workflow skill
 ├── backend/
 │   ├── routes.py         dashboard HTTP API + live-stream proxy + session-view page
 │   ├── mcp_tools/        core (sn_*) and browser (sn_browser_*) MCP servers

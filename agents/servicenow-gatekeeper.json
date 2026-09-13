@@ -27,7 +27,7 @@
   ],
   "resources": [
     "file://.kiro/steering/servicenow-review.md",
-    "skill://skills/servicenow-developer/SKILL.md"
+    "skill://skills/servicenow-development/SKILL.md"
   ],
   "welcomeMessage": "ServiceNow gatekeeper. What change should I review?",
   "mcpServers": {

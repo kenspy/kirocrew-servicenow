@@ -130,7 +130,7 @@ servicenow/
 ├── app.json                  ← manifest (version, agents, mcpServers, ui, crons, permissions)
 ├── assets/                   ← store icon + hero images
 ├── agents/                   ← 8 agent definitions
-├── skills/servicenow-developer/  ← the developer workflow skill
+├── skills/servicenow-development/  ← the integration-development workflow skill
 ├── steering/                 ← per-agent steering docs
 ├── backend/
 │   ├── routes.py             ← dashboard API + live-stream proxy + session-view page
