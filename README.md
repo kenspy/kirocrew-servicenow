@@ -1,32 +1,140 @@
-# Servicenow Developer
+# ServiceNow
 
-A Kiro Crew app: Servicenow Developer
+**Develop, review, and verify ServiceNow integrations end to end — from a spec, across an API lane and a browser lane, with every write gated and logged.**
+
+A Kiro Crew app that turns a ServiceNow instance into a first-class development target. It reads the instance deeply, plans changes as an approved spec, builds them through both the Table/scoped-record API and a real logged-in browser (Flow Designer, spoke wizards, UI-only steps), and independently verifies the result — all under per-instance CRUD permissions and an instance-tagged audit log.
+
+> ServiceNow® is a registered trademark of ServiceNow, Inc. This app is an independent integration and is not affiliated with, endorsed by, or sponsored by ServiceNow, Inc.
+
+---
+
+## Highlights
+
+- **Spec-driven development** — every non-trivial change is planned Requirements → Design → Tasks and approved before any code is written.
+- **Scoped-record creation that actually lands correctly** — a server-side provisioner creates records in the right application scope and update set, which the raw Table API cannot do on its own.
+- **Deep read of existing flows and spokes** — a recursive flow-graph read with a cycle guard, surfacing connection *aliases* only, never secrets.
+- **Two build lanes** — `sn_*` API tools for records, and a Playwright browser lane for Flow Designer, the spoke wizard, and any UI-only step.
+- **Multi-instance with per-op CRUD permissions** — read / create / update / delete are granted independently per instance (dev full-CRUD, prod read-only), and enforced on every write.
+- **Instance-tagged activity log** — every write is recorded against the instance it hit, so you can see exactly what the agent did where.
+
+---
+
+## The two lanes
+
+### API lane (`core` MCP server — `sn_*` tools)
+
+| Tool | Purpose |
+|------|---------|
+| `sn_whoami` | Report the active instance, roles, CRUD permissions, and provisioner install state |
+| `sn_record` | Get / list / create / update / delete a record (scoped creates route through the provisioner) |
+| `sn_bulk` | Bulk create / update / delete |
+| `sn_add_worknote` | Append a work note (journal field) to a record |
+| `sn_describe_table` | Describe a table's columns, references, and update-set tracking |
+| `sn_app` | Inventory a scoped application's artifacts by type |
+| `sn_update_set` | Read an update set and its captured updates (payloads redacted + capped) |
+| `sn_flow` | List flows, or read one flow's graph (recursive, cycle-guarded) |
+| `sn_run_atf_suite` / `sn_get_atf_results` | Run an ATF test suite and read recent results |
+| `sn_audit_log` | Read the app's own instance-tagged write-audit trail |
+
+Scoped creation requires the provisioner update set (`provisioner/update_set.xml`) imported once per instance.
+
+### Browser lane (`@browsersession` MCP server — Playwright)
+
+For work the API can't reach — Flow Designer, IntegrationHub spoke wizards, and UI-only verification:
+
+- `sn_browser_session_create` / `sn_browser_session_close` — open and close a real logged-in browser session
+- `sn_browser_navigate` / `sn_browser_current_url` / `sn_browser_list_frames`
+- `sn_browser_click` / `sn_browser_fill` / `sn_browser_select_option`
+- `sn_browser_fill_credential` / `sn_browser_fill_tester_credential` — credentials injected server-side, never exposed to the model
+- `sn_browser_get_text` / `sn_browser_evaluate` — fast DOM reads (preferred over screenshots for verification)
+- `sn_browser_screenshot` — evidence and visual checks
+
+Every browser session is recorded to a per-session evidence folder (`{evidence}/sessions/{id}/{video,screenshots}`) and streamed live to the Sessions UI.
+
+---
+
+## Sessions UI
+
+The **ServiceNow** dashboard page (sidebar) provides:
+
+- **Instances** — register instances (OAuth Client Credentials or Basic), pick the active one, set per-op CRUD permissions, toggle **privacy mode** (blurs PII — credentials, SSN, phone, email — in the stream, video, and screenshots from the first frame), and set the evidence path.
+- **Agents** — the 8 bundled agents and their access posture.
+- **Active Sessions** — live browser sessions with a full-screen stream viewer (deep-linkable). The viewer flips from **live** to **ended** and dims the last frame when a session closes.
+- **Saved Sessions** — completed sessions with their recorded video and screenshots. The list self-heals: a session whose process was killed abruptly still surfaces from its on-disk video.
+
+---
+
+## The 8 agents
+
+| Agent | Role | Access |
+|-------|------|--------|
+| `servicenow-assistant` | ServiceNow-aware coordinator — researches read-only and delegates specialist work | read-only + delegation |
+| `servicenow-architect` | Solution architect — scoping, data model, integration topology, table design | read-only |
+| `servicenow-developer` | Integration developer — plans as a spec and builds across both lanes | per-instance CRUD |
+| `servicenow-admin` | Platform administrator — broadest access: full CRUD, update-set/scope management, provisioner ops | full CRUD |
+| `servicenow-gatekeeper` | Change gatekeeper — reviews proposed changes, records verdicts/work notes | update only |
+| `servicenow-tester` | Acceptance tester — independently verifies functionality as the real end users, in the browser lane | browser + read |
+| `servicenow-security` | Security reviewer — standing-posture auditor (elevated access, ACLs, exposure) | read-only |
+| `servicenow-kb` | Knowledge Base specialist — reviews and authors KB articles to ServiceNow best practices | KB read/write |
+
+---
+
+## Safety model
+
+- **Read-only by default** — a newly registered instance grants no writes until you grant create/update/delete per op, per instance.
+- **Confirm before write** — the assistant confirms every write with you before it runs.
+- **Secrets never surface** — connection aliases and credential *names* only; values are injected server-side.
+- **Audited** — every write is logged to the instance-tagged activity log; `sn_audit_log` reads it back.
+
+---
+
+## Retention crons
+
+Two silent daily jobs keep evidence bounded:
+
+- **`[ServiceNow] Audit Log Retention (90 days)`** — prunes audit entries older than 90 days.
+- **`[ServiceNow] Session Recording Retention (90 days)`** — deletes session evidence folders (video + screenshots) older than 90 days.
+
+---
+
+## Use cases
+
+- Build a Jira or Slack IntegrationHub spoke from a design — planned as a spec, built across both lanes, and verified on the instance.
+- Review an existing integration and add features — reading its real flow graph before changing anything.
+
+---
 
 ## Installation
 
 ```bash
-kirocrew app install /path/to/servicenow-developer
-kirocrew app enable servicenow-developer
+kirocrew app install /path/to/servicenow
+kirocrew app enable servicenow
 ```
+
+Then open the **ServiceNow** page in the dashboard, register an instance, and import the provisioner update set (`provisioner/update_set.xml`) to enable scoped creation.
+
+## Configuration
+
+Register one or more ServiceNow instances (OAuth Client Credentials or Basic) and pick the active one. New instances default to **read-only** until you grant create/update/delete per instance. Import the provisioner update set once per instance to enable scoped creation. Each instance's per-op CRUD permissions gate writes, and the assistant confirms every write before it runs.
 
 ## Development
 
-Edit agents, skills, and backend code. Changes to agents and skills
-take effect on next agent invocation. Backend changes require restart.
-
-## Structure
-
 ```
-servicenow-developer/
-├── app.json              ← manifest
-├── assets/
-│   └── icon.png          ← store icon; replace this placeholder
-├── agents/               ← agent definitions
-│   └── sample-agent.json
-├── skills/               ← skill files
-│   └── sample-skill/
-│       └── SKILL.md
-├── backend/              ← optional backend
-│   └── server.py
-└── README.md
+servicenow/
+├── app.json                  ← manifest (version, agents, mcpServers, ui, crons, permissions)
+├── assets/                   ← store icon + hero images
+├── agents/                   ← 8 agent definitions
+├── skills/servicenow-developer/  ← the developer workflow skill
+├── steering/                 ← per-agent steering docs
+├── backend/
+│   ├── routes.py             ← dashboard API + live-stream proxy + session-view page
+│   ├── mcp_tools/            ← core (sn_*) + browser (sn_browser_*) MCP servers
+│   ├── domains/              ← instances, audit
+│   ├── crons/                ← retention jobs
+│   └── shared/               ← config, servicenow client, auth
+├── provisioner/              ← scoped-create update set + resource_provision.js
+├── ui/                       ← dashboard page (React → dist/index.mjs)
+└── specs/                    ← feature specs (Requirements → Design → Tasks)
 ```
+
+Agent and skill edits take effect on the next agent invocation. Backend changes to MCP servers require a new browser session (or gateway restart); `routes.py` changes reload with `kirocrew app disable servicenow && kirocrew app enable servicenow`.
