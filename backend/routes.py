@@ -407,14 +407,40 @@ async def browser_stream_ws(request, ctx):
 
             relay_task = _asyncio.ensure_future(relay_to_client())
             try:
-                async for _ in ws:
-                    pass  # client is watch-only; keep the socket open
+                # Race the two directions: whichever ends first (the relay
+                # closing = session ended, or the client navigating away) ends
+                # the proxy. We watch the client read-loop AND the relay task.
+                async def client_read():
+                    async for _ in ws:
+                        pass  # client is watch-only; keep the socket open
+
+                client_task = _asyncio.ensure_future(client_read())
+                done, pending = await _asyncio.wait(
+                    {relay_task, client_task},
+                    return_when=_asyncio.FIRST_COMPLETED,
+                )
+                # If the relay finished first, the upstream session ended —
+                # tell the client explicitly so it shows "ended" and stops
+                # retrying, then close with a distinct application code.
+                if relay_task in done and not ws.closed:
+                    try:
+                        await ws.send_str('{"type":"end"}')
+                    except Exception:
+                        pass
+                    await ws.close(code=4000, message=b"session ended")
+                for t in pending:
+                    t.cancel()
+                    try:
+                        await t
+                    except BaseException:
+                        pass
             finally:
-                relay_task.cancel()
-                try:
-                    await relay_task
-                except BaseException:
-                    pass
+                if not relay_task.done():
+                    relay_task.cancel()
+                    try:
+                        await relay_task
+                    except BaseException:
+                        pass
             logger.info("Stream proxy for %s forwarded %d frames", session_id, forwarded)
     except Exception as exc:
         logger.warning("Stream proxy error for %s: %s", session_id, exc)
@@ -730,6 +756,7 @@ async def serve_session_view(request, ctx):
       font-size: 11px; font-family: ui-monospace, monospace; color: #888; }
     #status { color: #f59e0b; }
     #status.live { color: #4ade80; }
+    #status.ended { color: #ef4444; }
     #wrap { position: relative; width: 100%; height: calc(100vh - 37px);
       display: flex; align-items: center; justify-content: center; }
     #stage { position: relative;
@@ -759,7 +786,20 @@ async def serve_session_view(request, ctx):
       var cursorCanvas = document.getElementById('cursor');
       var cursor = cursorCanvas.getContext('2d');
       var statusEl = document.getElementById('status');
-      var retry = 0, cs = { x: 0, y: 0, opacity: 0, anim: null };
+      var retry = 0, cs = { x: 0, y: 0, opacity: 0, anim: null }, ended = false;
+
+      function markEnded() {
+        ended = true;
+        statusEl.textContent = 'ended';
+        statusEl.className = 'ended';
+        // Dim the last frame so it's visually clear the stream is over.
+        frame.save();
+        frame.fillStyle = 'rgba(0,0,0,0.55)';
+        frame.fillRect(0, 0, W, H);
+        frame.restore();
+        cursor.clearRect(0, 0, W, H);
+        if (cs.anim !== null) { cancelAnimationFrame(cs.anim); cs.anim = null; }
+      }
 
       function drawCursor(x, y) {
         cs.x = x; cs.y = y; cs.opacity = 1.0;
@@ -782,6 +822,7 @@ async def serve_session_view(request, ctx):
       }
 
       function connect() {
+        if (ended) return;
         var proto = location.protocol === 'https:' ? 'wss' : 'ws';
         var ws = new WebSocket(proto + '://' + location.host +
           '/api/apps/servicenow/browser/sessions/' + SID + '/stream');
@@ -795,12 +836,18 @@ async def serve_session_view(request, ctx):
               img.src = 'data:image/jpeg;base64,' + msg.data;
             } else if (msg.type === 'cursor') {
               drawCursor(msg.x, msg.y);
+            } else if (msg.type === 'end') {
+              markEnded();
             }
           } catch (_) {}
         };
-        ws.onclose = function () {
+        ws.onclose = function (e) {
+          if (ended) return;
+          // Code 4000 = server signalled the session ended; do not retry.
+          if (e && e.code === 4000) { markEnded(); return; }
           statusEl.textContent = 'disconnected'; statusEl.className = '';
           if (retry < 3) { retry++; setTimeout(connect, 1000); }
+          else { markEnded(); }
         };
         ws.onerror = function () { ws.close(); };
       }
