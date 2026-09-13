@@ -756,13 +756,17 @@ function StatusDot2({ status }) {
 function SessionsCard() {
   const { get, post } = useSndApi();
   const [sessions, setSessions] = useState4([]);
-  const [expanded, setExpanded] = useState4(/* @__PURE__ */ new Set());
+  const [openSid, setOpenSid] = useState4(null);
   const [stopping, setStopping] = useState4(/* @__PURE__ */ new Set());
   const timerRef = useRef2(null);
   const [tick, setTick] = useState4(0);
   useEffect4(() => {
     const fetchSessions = () => {
-      get("/browser/sessions").then((d) => setSessions(d?.sessions ?? [])).catch(() => setSessions([]));
+      get("/browser/sessions").then((d) => {
+        const updated = d?.sessions ?? [];
+        setSessions(updated);
+        setOpenSid((prev) => prev && updated.some((s) => s.session_id === prev) ? prev : null);
+      }).catch(() => setSessions([]));
     };
     fetchSessions();
     const poll = setInterval(fetchSessions, 5e3);
@@ -772,23 +776,12 @@ function SessionsCard() {
     const t = setInterval(() => setTick((n) => n + 1), 1e3);
     return () => clearInterval(t);
   }, []);
-  const toggleExpand = (sid) => {
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      next.has(sid) ? next.delete(sid) : next.add(sid);
-      return next;
-    });
-  };
   const stopSession = async (sid) => {
     setStopping((prev) => new Set(prev).add(sid));
     try {
       await fetch(`/api/apps/servicenow/browser/sessions/${sid}`, { method: "DELETE" });
       setSessions((prev) => prev.filter((s) => s.session_id !== sid));
-      setExpanded((prev) => {
-        const n = new Set(prev);
-        n.delete(sid);
-        return n;
-      });
+      if (openSid === sid) setOpenSid(null);
     } catch (_) {
     }
     setStopping((prev) => {
@@ -802,51 +795,61 @@ function SessionsCard() {
       "Active Sessions",
       sessions.length > 0 && /* @__PURE__ */ jsx6(CountBadge, { count: sessions.length })
     ] }) }),
-    sessions.length === 0 ? /* @__PURE__ */ jsx6("p", { className: "text-xs text-muted py-2", children: "No active browser sessions" }) : /* @__PURE__ */ jsx6("div", { className: "flex flex-col gap-2 max-h-40 overflow-y-auto", children: sessions.map((s) => /* @__PURE__ */ jsxs6("div", { className: "border border-border rounded-md overflow-hidden", children: [
-      /* @__PURE__ */ jsxs6("div", { className: "flex items-center gap-2 px-3 py-2 text-xs", children: [
-        /* @__PURE__ */ jsx6(StatusDot2, { status: s.status }),
-        /* @__PURE__ */ jsx6("span", { className: "font-mono text-muted", title: s.session_id, children: s.session_id.slice(0, 8) }),
-        /* @__PURE__ */ jsx6("span", { className: "text-muted", children: "\xB7" }),
-        /* @__PURE__ */ jsx6("span", { className: "text-muted", children: s.agent }),
-        /* @__PURE__ */ jsx6("span", { className: "flex-1 truncate text-muted max-w-xs", title: s.current_url, children: s.current_url || "\u2014" }),
-        /* @__PURE__ */ jsx6("span", { className: "text-muted tabular-nums", children: elapsed(s.created_at) }),
-        /* @__PURE__ */ jsxs6("div", { className: "ml-auto flex items-center gap-1", children: [
-          /* @__PURE__ */ jsx6(
-            "button",
-            {
-              onClick: (e) => {
-                e.stopPropagation();
-                e.preventDefault();
-                window.open("/api/apps/servicenow/session-view?id=" + s.session_id, "_blank", "noopener,noreferrer");
-              },
-              className: "px-2 py-0.5 rounded text-xs bg-muted/20 hover:bg-muted/40 transition-colors",
-              title: "Open live stream in a new tab",
-              children: "\u2197"
-            }
-          ),
-          /* @__PURE__ */ jsx6(
-            "button",
-            {
-              onClick: () => toggleExpand(s.session_id),
-              className: "px-2 py-0.5 rounded text-xs bg-muted/20 hover:bg-muted/40 transition-colors",
-              title: expanded.has(s.session_id) ? "Collapse stream" : "View live stream",
-              children: expanded.has(s.session_id) ? "\u25BE Hide" : "\u25B8 View"
-            }
-          ),
-          /* @__PURE__ */ jsx6(
-            "button",
-            {
-              onClick: () => stopSession(s.session_id),
-              disabled: stopping.has(s.session_id),
-              className: "px-2 py-0.5 rounded text-xs bg-red-500/15 text-red-400 hover:bg-red-500/25 disabled:opacity-40 transition-colors",
-              title: "Stop this browser session",
-              children: "\u25A0 Stop"
-            }
-          )
-        ] })
-      ] }),
-      expanded.has(s.session_id) && /* @__PURE__ */ jsx6("div", { className: "border-t border-border bg-black flex justify-center py-2", children: /* @__PURE__ */ jsx6(BrowserStream, { sessionId: s.session_id }) })
-    ] }, s.session_id)) })
+    sessions.length === 0 ? /* @__PURE__ */ jsx6("p", { className: "text-xs text-muted py-2", children: "No active browser sessions" }) : /* @__PURE__ */ jsxs6("div", { className: openSid ? "flex flex-col gap-2" : "flex flex-col gap-2 max-h-40 overflow-y-auto", children: [
+      openSid && /* @__PURE__ */ jsx6(
+        "button",
+        {
+          onClick: () => setOpenSid(null),
+          className: "self-start mb-1 px-2 py-0.5 rounded text-xs bg-muted/20 hover:bg-muted/40 transition-colors",
+          children: "\u2190 Back to all sessions"
+        }
+      ),
+      (openSid ? sessions.filter((s) => s.session_id === openSid) : sessions).map((s) => /* @__PURE__ */ jsxs6("div", { className: "border border-border rounded-md overflow-hidden", children: [
+        /* @__PURE__ */ jsxs6("div", { className: "flex items-center gap-2 px-3 py-2 text-xs", children: [
+          /* @__PURE__ */ jsx6(StatusDot2, { status: s.status }),
+          /* @__PURE__ */ jsx6("span", { className: "font-mono text-muted", title: s.session_id, children: s.session_id.slice(0, 8) }),
+          /* @__PURE__ */ jsx6("span", { className: "text-muted", children: "\xB7" }),
+          /* @__PURE__ */ jsx6("span", { className: "text-muted", children: s.agent }),
+          /* @__PURE__ */ jsx6("span", { className: "flex-1 truncate text-muted max-w-xs", title: s.current_url, children: s.current_url || "\u2014" }),
+          /* @__PURE__ */ jsx6("span", { className: "text-muted tabular-nums", children: elapsed(s.created_at) }),
+          /* @__PURE__ */ jsxs6("div", { className: "ml-auto flex items-center gap-1", children: [
+            /* @__PURE__ */ jsx6(
+              "button",
+              {
+                onClick: (e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  window.open("/api/apps/servicenow/session-view?id=" + s.session_id, "_blank", "noopener,noreferrer");
+                },
+                className: "px-2 py-0.5 rounded text-xs bg-muted/20 hover:bg-muted/40 transition-colors",
+                title: "Open live stream in a new tab",
+                children: "\u2197"
+              }
+            ),
+            /* @__PURE__ */ jsx6(
+              "button",
+              {
+                onClick: () => setOpenSid(openSid === s.session_id ? null : s.session_id),
+                className: `px-2 py-0.5 rounded text-xs transition-colors ${openSid === s.session_id ? "bg-blue-500/20 text-blue-400" : "bg-muted/20 hover:bg-muted/40"}`,
+                title: openSid === s.session_id ? "Collapse stream" : "View live stream",
+                children: openSid === s.session_id ? "\u25BE Hide" : "\u25B8 View"
+              }
+            ),
+            /* @__PURE__ */ jsx6(
+              "button",
+              {
+                onClick: () => stopSession(s.session_id),
+                disabled: stopping.has(s.session_id),
+                className: "px-2 py-0.5 rounded text-xs bg-red-500/15 text-red-400 hover:bg-red-500/25 disabled:opacity-40 transition-colors",
+                title: "Stop this browser session",
+                children: "\u25A0 Stop"
+              }
+            )
+          ] })
+        ] }),
+        openSid === s.session_id && /* @__PURE__ */ jsx6("div", { className: "border-t border-border bg-black flex justify-center py-2", children: /* @__PURE__ */ jsx6(BrowserStream, { sessionId: s.session_id }) })
+      ] }, s.session_id))
+    ] })
   ] });
 }
 

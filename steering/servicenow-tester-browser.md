@@ -45,6 +45,15 @@ URL-based navigation does NOT work — both `system_impersonate_user.do` and
 **Do NOT** use `@browsersession/sn_browser_click` on the avatar after the menu opens —
 the `<sn-impersonation>` overlay intercepts pointer events and causes timeout.
 
+## Session lifecycle
+
+A browser session is **process-bound** — it lives only as long as this agent process. When the agent turn ends (or the agent exits), the Playwright browser, relay, and recording all shut down automatically. The registry entry becomes stale after that.
+
+Consequences:
+- Complete the **entire test AND call `sn_browser_session_close()`** within the same run. Never end a turn expecting the session to stay alive for the next turn.
+- If running as a spawned sub-agent, the session dies when your turn returns — no matter what the Sessions card shows. Finish everything before returning.
+- Never ask the user to wait while a session stays "open" across turns — it won't.
+
 ## Session close
 
 Always call `@browsersession/sn_browser_session_close()` at the end of the test run. The response

@@ -552,6 +552,7 @@ async def list_browser_sessions_history(request, ctx):
         history_path = registry_path().parent / "history.jsonl"
         limit = int(request.rel_url.query.get("limit", "50"))
         sessions = []
+        seen_ids = set()
         if history_path.exists():
             lines = history_path.read_text(encoding="utf-8").splitlines()
             for line in lines[-limit * 2:]:  # read extra to allow limit after parse
@@ -559,10 +560,55 @@ async def list_browser_sessions_history(request, ctx):
                 if not line:
                     continue
                 try:
-                    sessions.append(_jsonlib.loads(line))
+                    rec = _jsonlib.loads(line)
+                    sessions.append(rec)
+                    seen_ids.add(rec.get("session_id"))
                 except ValueError:
                     continue
-        sessions = list(reversed(sessions))[:limit]
+
+        # Reconcile orphans: a session whose MCP process was killed (gateway
+        # restart, SIGKILL) has its video flushed to disk by Playwright, but the
+        # Python close handler never ran, so no history record exists. Scan the
+        # evidence sessions/ folders and synthesize records for any that have a
+        # video but no history entry — makes the Saved Sessions list self-healing.
+        try:
+            from backend.container import get_container as _gc
+            _inst = _gc().config.get_active()
+            _evidence = _os.path.expanduser(_inst.evidence_path) if _inst.evidence_path else None
+        except Exception:
+            _evidence = None
+        if _evidence:
+            _sessions_root = _os.path.join(_evidence, "sessions")
+            if _os.path.isdir(_sessions_root):
+                for _sid in _os.listdir(_sessions_root):
+                    if _sid in seen_ids:
+                        continue
+                    _sdir = _os.path.join(_sessions_root, _sid)
+                    _vdir = _os.path.join(_sdir, "video")
+                    if not _os.path.isdir(_vdir):
+                        continue
+                    _vids = [f for f in _os.listdir(_vdir) if f.endswith(".webm")]
+                    if not _vids:
+                        continue
+                    _vpath = _os.path.join(_vdir, _vids[0])
+                    _mtime = _os.path.getmtime(_vpath)
+                    import datetime as _dt
+                    _closed = _dt.datetime.fromtimestamp(_mtime, _dt.timezone.utc).isoformat()
+                    sessions.append({
+                        "session_id": _sid,
+                        "agent": "servicenow-tester",
+                        "instance": _inst.name,
+                        "created_at": _closed,  # unknown; use video mtime
+                        "closed_at": _closed,
+                        "video_path": _vpath,
+                        "screenshot_dir": _os.path.join(_sdir, "screenshots"),
+                        "session_dir": _sdir,
+                        "recovered": True,  # flag: reconciled from disk, not a clean close
+                    })
+
+        # Sort by closed_at (most recent first), cap at limit
+        sessions.sort(key=lambda s: str(s.get("closed_at") or s.get("created_at") or ""), reverse=True)
+        sessions = sessions[:limit]
     except Exception as _exc:
         logger.warning("list_browser_sessions_history failed: %s", _exc)
         sessions = []
@@ -634,12 +680,12 @@ async def stop_browser_session(request, ctx):
         entry = get_session(session_id)
         if not entry:
             return _json({"ok": False, "error": "session not found"}, status=404)
-        # Signal the live MCP server (if running) to close gracefully
+        # Signal the live MCP server to close gracefully via the stop-flag watcher.
+        # Do NOT call remove_session here — the watcher reads the registry to detect
+        # the flag; removing the entry now would make it invisible and _close_session
+        # (which writes the history record) would never be called.
+        # _close_session calls remove_session itself, so the card clears within ~2s.
         set_stop_requested(session_id)
-        # Immediately remove from registry so the UI card clears without waiting
-        # for the MCP server to clean up (handles dead/stale sessions too)
-        from .mcp_tools.browser_registry import remove_session
-        remove_session(session_id)
         return _json({"ok": True})
     except Exception as exc:
         return _json({"ok": False, "error": str(exc)}, status=500)

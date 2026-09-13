@@ -32,7 +32,7 @@ function StatusDot({ status }: { status: string }) {
 export function SessionsCard() {
   const { get, post } = useSndApi()
   const [sessions, setSessions] = useState<BrowserSession[]>([])
-  const [expanded, setExpanded] = useState<Set<string>>(new Set())
+  const [openSid, setOpenSid] = useState<string | null>(null)
   const [stopping, setStopping] = useState<Set<string>>(new Set())
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const [tick, setTick] = useState(0)  // force re-render every second for elapsed timer
@@ -41,7 +41,12 @@ export function SessionsCard() {
   useEffect(() => {
     const fetchSessions = () => {
       get('/browser/sessions')
-        .then((d: any) => setSessions(d?.sessions ?? []))
+        .then((d: any) => {
+          const updated: BrowserSession[] = d?.sessions ?? []
+          setSessions(updated)
+          // If the open session disappeared (stopped externally), collapse back
+          setOpenSid(prev => prev && updated.some(s => s.session_id === prev) ? prev : null)
+        })
         .catch(() => setSessions([]))
     }
     fetchSessions()
@@ -55,21 +60,12 @@ export function SessionsCard() {
     return () => clearInterval(t)
   }, [])
 
-  const toggleExpand = (sid: string) => {
-    setExpanded(prev => {
-      const next = new Set(prev)
-      next.has(sid) ? next.delete(sid) : next.add(sid)
-      return next
-    })
-  }
-
   const stopSession = async (sid: string) => {
     setStopping(prev => new Set(prev).add(sid))
     try {
-      // Use DELETE via post workaround — the useSndApi may not expose delete directly
       await fetch(`/api/apps/servicenow/browser/sessions/${sid}`, { method: 'DELETE' })
       setSessions(prev => prev.filter(s => s.session_id !== sid))
-      setExpanded(prev => { const n = new Set(prev); n.delete(sid); return n })
+      if (openSid === sid) setOpenSid(null)
     } catch (_) {}
     setStopping(prev => { const n = new Set(prev); n.delete(sid); return n })
   }
@@ -86,8 +82,16 @@ export function SessionsCard() {
       {sessions.length === 0 ? (
         <p className="text-xs text-muted py-2">No active browser sessions</p>
       ) : (
-        <div className="flex flex-col gap-2 max-h-40 overflow-y-auto">
-          {sessions.map(s => (
+        <div className={openSid ? 'flex flex-col gap-2' : 'flex flex-col gap-2 max-h-40 overflow-y-auto'}>
+          {openSid && (
+            <button
+              onClick={() => setOpenSid(null)}
+              className="self-start mb-1 px-2 py-0.5 rounded text-xs bg-muted/20 hover:bg-muted/40 transition-colors"
+            >
+              ← Back to all sessions
+            </button>
+          )}
+          {(openSid ? sessions.filter(s => s.session_id === openSid) : sessions).map(s => (
             <div key={s.session_id} className="border border-border rounded-md overflow-hidden">
               {/* Session row */}
               <div className="flex items-center gap-2 px-3 py-2 text-xs">
@@ -111,11 +115,11 @@ export function SessionsCard() {
                   ↗
                 </button>
                 <button
-                  onClick={() => toggleExpand(s.session_id)}
-                  className="px-2 py-0.5 rounded text-xs bg-muted/20 hover:bg-muted/40 transition-colors"
-                  title={expanded.has(s.session_id) ? 'Collapse stream' : 'View live stream'}
+                  onClick={() => setOpenSid(openSid === s.session_id ? null : s.session_id)}
+                  className={`px-2 py-0.5 rounded text-xs transition-colors ${openSid === s.session_id ? 'bg-blue-500/20 text-blue-400' : 'bg-muted/20 hover:bg-muted/40'}`}
+                  title={openSid === s.session_id ? 'Collapse stream' : 'View live stream'}
                 >
-                  {expanded.has(s.session_id) ? '▾ Hide' : '▸ View'}
+                  {openSid === s.session_id ? '▾ Hide' : '▸ View'}
                 </button>
 
                 <button
@@ -129,8 +133,8 @@ export function SessionsCard() {
                 </div>
               </div>
 
-              {/* Inline stream */}
-              {expanded.has(s.session_id) && (
+              {/* Inline stream — full space when this is the only visible row */}
+              {openSid === s.session_id && (
                 <div className="border-t border-border bg-black flex justify-center py-2">
                   <BrowserStream sessionId={s.session_id} />
                 </div>

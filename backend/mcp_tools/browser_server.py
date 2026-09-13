@@ -50,7 +50,7 @@ logging.basicConfig(level=logging.WARNING, stream=sys.stderr,
 # ---------------------------------------------------------------------------
 # Config
 # ---------------------------------------------------------------------------
-IDLE_TIMEOUT = int(os.environ.get("SERVICENOW_BROWSER_IDLE_TIMEOUT_SECS", "1800"))
+IDLE_TIMEOUT = int(os.environ.get("SERVICENOW_BROWSER_IDLE_TIMEOUT_SECS", "300"))
 SHOW_CURSOR = os.environ.get("SERVICENOW_BROWSER_SHOW_CURSOR", "1") != "0"
 HEADLESS = os.environ.get("SERVICENOW_BROWSER_HEADLESS", "1") != "0"
 SCRATCH = Path(os.environ.get("KIROCREW_SCRATCH") or os.environ.get("TMPDIR") or "/tmp")
@@ -90,8 +90,13 @@ _CURSOR_JS = """
 _PRIVACY_BLUR_JS = r"""
 (() => {
   var CSS = [
-    /* Password fields — always fully masked */
+    /* Password fields — always fully masked (text-security turns typed chars to bullets) */
     'input[type="password"] { -webkit-text-security: disc !important; text-security: disc !important; }',
+    /* Login credential fields — username is type=text so blur it explicitly */
+    '#user_name, #user_password, #user-name, #username, #login_user, #login_password,',
+    'input[name="user_name"], input[name="username"], input[name="login"],',
+    '.login-form input, form[id*="login"] input, form[id*="sign"] input',
+    '{ filter: blur(7px) !important; }',
     /* Explicit opt-in: anything the page or the agent tags as sensitive */
     '[data-pii], .sn-pii, .privacy-blur { filter: blur(7px) !important; }',
     /* Common ServiceNow PII field names (form inputs + read-only spans) */
@@ -102,17 +107,25 @@ _PRIVACY_BLUR_JS = r"""
     '[aria-label*="ssn" i], [aria-label*="phone" i], [aria-label*="email" i]',
     '{ filter: blur(7px) !important; }',
   ].join('\n');
+
   function inject() {
     if (document.getElementById('__sn_privacy_style')) return;
+    var target = document.head || document.documentElement;
+    if (!target) return;  // not ready yet — listener below will retry
     var st = document.createElement('style');
     st.id = '__sn_privacy_style';
     st.textContent = CSS;
-    (document.head || document.documentElement).appendChild(st);
+    target.appendChild(st);
   }
-  inject();
-  // Re-assert if the head is replaced (SPA re-render) — cheap idempotent guard.
+
+  // add_init_script fires BEFORE the DOM is built (readyState='loading',
+  // document.head is null). Use a DOMContentLoaded listener as the primary
+  // injection point — it fires early enough that no content has painted yet.
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', inject);
+  } else {
+    // Already loaded (e.g. SPA re-navigation) — inject immediately.
+    inject();
   }
 })();
 """
@@ -499,13 +512,13 @@ def _reindex_video(raw_path: Path) -> Path:
 
 
 def _append_history(entry: dict) -> None:
-    """Append a completed-session record to history.jsonl (atomic line append)."""
-    import json
+    """Append a completed-session record to history.jsonl."""
+    import json as _json2
     p = _history_path()
     p.parent.mkdir(parents=True, exist_ok=True)
     try:
         with open(p, "a", encoding="utf-8") as fh:
-            fh.write(json.dumps(entry) + "\n")
+            fh.write(_json2.dumps(entry) + "\n")
     except Exception as exc:
         logger.warning("Failed to write session history: %s", exc)
 
@@ -601,10 +614,11 @@ async def _session_create(agent_name: str = "") -> dict:
         inst = cfg.get_active()
         instance_name = inst.name
         privacy_mode = bool(getattr(inst, "privacy_mode", False))
+        logger.info("Session create: instance=%s privacy_mode=%s", instance_name, privacy_mode)
         if inst.evidence_path:
             evidence_base = Path(inst.evidence_path).expanduser()
-    except Exception:
-        pass
+    except Exception as _e:
+        logger.warning("Session create: config load failed (%s), privacy_mode=False", _e)
     if evidence_base is None:
         evidence_base = SCRATCH
 
@@ -626,7 +640,7 @@ async def _session_create(agent_name: str = "") -> dict:
     # unblurred in the stream/video/screenshots. DOM reads are unaffected — CSS
     # does not change the DOM, so get_text / evaluate still see true values.
     if privacy_mode:
-        await context.add_init_script(_PRIVACY_BLUR_JS)
+        await context.add_init_script(_PRIVACY_BLUR_JS.strip())
     page = await context.new_page()
     sess = BrowserSession(
         session_id=sid, context=context, page=page,
