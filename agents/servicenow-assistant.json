@@ -34,7 +34,7 @@
   ],
   "resources": [
     "file://.kiro/steering/**/*.md",
-    "skill://skills/servicenow-developer/SKILL.md"
+    "skill://skills/servicenow-development/SKILL.md"
   ],
   "welcomeMessage": "ServiceNow assistant ready. Tell me what you need \u2014 I'll research it, pull in the right specialist, and check with you before anything changes.",
   "mcpServers": {

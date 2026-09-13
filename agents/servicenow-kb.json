@@ -28,7 +28,7 @@
   ],
   "resources": [
     "file://.kiro/steering/**/*.md",
-    "skill://skills/servicenow-developer/SKILL.md"
+    "skill://skills/servicenow-development/SKILL.md"
   ],
   "welcomeMessage": "ServiceNow KB specialist ready. Which knowledge article should I review, create, or update? I'll read what exists first and check with you before writing.",
   "mcpServers": {
