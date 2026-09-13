@@ -104,9 +104,9 @@ export function SessionsCard() {
 
                 <div className="ml-auto flex items-center gap-1">
                 <button
-                  onClick={(e) => { e.stopPropagation(); e.preventDefault(); window.open(window.location.origin + '/app/servicenow/session?id=' + s.session_id, '_blank', 'noopener,noreferrer'); }}
+                  onClick={(e) => { e.stopPropagation(); e.preventDefault(); window.open('/api/apps/servicenow/session-view?id=' + s.session_id, '_blank', 'noopener,noreferrer'); }}
                   className="px-2 py-0.5 rounded text-xs bg-muted/20 hover:bg-muted/40 transition-colors"
-                  title="Open live stream in new tab"
+                  title="Open live stream in a new tab"
                 >
                   ↗
                 </button>

@@ -70,11 +70,6 @@
         "label": "ServiceNow",
         "icon": "Workflow",
         "order": 100
-      },
-      {
-        "route": "/servicenow/session",
-        "label": "Browser Session",
-        "hidden": true
       }
     ]
   },

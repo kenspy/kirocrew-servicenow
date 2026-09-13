@@ -20,6 +20,9 @@ except Exception:  # pragma: no cover - allows import under plain pytest
 
 from .container import get_container, _secret
 
+import logging
+logger = logging.getLogger("servicenow.routes")
+
 
 def _json(data, status=200):
     return web.json_response(data, status=status)
@@ -350,7 +353,7 @@ async def browser_stream_ws(request, ctx):
 
     session_id = request.match_info.get("session_id", "")
     try:
-        from backend.mcp_tools.browser_registry import get_session
+        from .mcp_tools.browser_registry import get_session
         entry = get_session(session_id)
     except Exception:
         entry = None
@@ -362,24 +365,37 @@ async def browser_stream_ws(request, ctx):
                      status=503)
 
     # Upgrade to WebSocket
-    ws = _web.WebSocketResponse()
+    ws = _web.WebSocketResponse(heartbeat=30)
     await ws.prepare(request)
 
+    import asyncio as _asyncio
     try:
-        async with websockets.connect(f"ws://127.0.0.1:{stream_port}") as relay:
+        async with websockets.connect(
+            f"ws://127.0.0.1:{stream_port}", max_size=None
+        ) as relay:
+            forwarded = 0
+
             async def relay_to_client():
+                nonlocal forwarded
                 async for msg in relay:
                     if ws.closed:
                         break
+                    if isinstance(msg, bytes):
+                        msg = msg.decode("utf-8", "replace")
                     await ws.send_str(msg)
+                    forwarded += 1
 
-            import asyncio as _asyncio
             relay_task = _asyncio.ensure_future(relay_to_client())
             try:
-                async for msg in ws:
-                    pass  # client is read-only (watch-only mode)
+                async for _ in ws:
+                    pass  # client is watch-only; keep the socket open
             finally:
                 relay_task.cancel()
+                try:
+                    await relay_task
+                except BaseException:
+                    pass
+            logger.info("Stream proxy for %s forwarded %d frames", session_id, forwarded)
     except Exception as exc:
         logger.warning("Stream proxy error for %s: %s", session_id, exc)
     return ws
@@ -400,10 +416,10 @@ async def list_session_screenshots(request, ctx):
     if not dir_str:
         return _json({"files": []})
     try:
-        from backend.mcp_tools.browser_registry import registry_path
+        from .mcp_tools.browser_registry import registry_path
         allowed_roots = [str(registry_path().parent)]
         try:
-            from backend.container import get_container
+            from .container import get_container
             inst = get_container().config.get_active()
             if inst.evidence_path:
                 allowed_roots.append(str(_Path(inst.evidence_path).expanduser()))
@@ -438,14 +454,14 @@ async def serve_session_media(request, ctx):
     if not file_path_str:
         return _json({"error": "path required"}, status=400)
     try:
-        from backend.mcp_tools.browser_registry import registry_path
+        from .mcp_tools.browser_registry import registry_path
         # Allowed roots: the browser-sessions registry dir and its parent (evidence folder)
         allowed_roots = [
             str(registry_path().parent),  # app-data/.../browser-sessions/
         ]
         # Also allow the configured evidence folder path from config
         try:
-            from backend.container import get_container
+            from .container import get_container
             c = get_container()
             inst = c.config.get_active()
             if inst.evidence_path:
@@ -512,7 +528,7 @@ async def list_browser_sessions_history(request, ctx):
     if _app_root not in _sys.path:
         _sys.path.insert(0, _app_root)
     try:
-        from backend.mcp_tools.browser_registry import registry_path
+        from .mcp_tools.browser_registry import registry_path
         history_path = registry_path().parent / "history.jsonl"
         limit = int(request.rel_url.query.get("limit", "50"))
         sessions = []
@@ -549,8 +565,37 @@ async def list_browser_sessions(request, ctx):
     if _app_root not in _sys.path:
         _sys.path.insert(0, _app_root)
     try:
-        from backend.mcp_tools.browser_registry import list_sessions
+        from .mcp_tools.browser_registry import list_sessions, remove_session
         sessions = list_sessions()
+        # Stale detection: a session whose stream_port is set but not connectable
+        # means the MCP server process died without cleaning up (e.g. the agent
+        # session that owned it ended). Prune those so the UI does not show a
+        # phantom "active" session with a dead stream.
+        import socket as _socket
+        live = []
+        for s in sessions:
+            port = s.get("stream_port")
+            if not port:
+                # No relay yet — session may still be starting; keep it.
+                live.append(s)
+                continue
+            sock = _socket.socket(_socket.AF_INET, _socket.SOCK_STREAM)
+            sock.settimeout(0.25)
+            try:
+                connectable = sock.connect_ex(("127.0.0.1", int(port))) == 0
+            except Exception:
+                connectable = False
+            finally:
+                sock.close()
+            if connectable:
+                live.append(s)
+            else:
+                # Relay is dead — prune the stale registry entry.
+                try:
+                    remove_session(s.get("session_id", ""))
+                except Exception:
+                    pass
+        sessions = live
     except Exception as _exc:
         logger.warning("list_browser_sessions failed: %s", _exc)
         sessions = []
@@ -565,7 +610,7 @@ async def stop_browser_session(request, ctx):
         _sys.path.insert(0, _app_root)
     session_id = request.match_info.get("session_id", "")
     try:
-        from backend.mcp_tools.browser_registry import get_session, set_stop_requested
+        from .mcp_tools.browser_registry import get_session, set_stop_requested
         entry = get_session(session_id)
         if not entry:
             return _json({"ok": False, "error": "session not found"}, status=404)
@@ -573,11 +618,137 @@ async def stop_browser_session(request, ctx):
         set_stop_requested(session_id)
         # Immediately remove from registry so the UI card clears without waiting
         # for the MCP server to clean up (handles dead/stale sessions too)
-        from backend.mcp_tools.browser_registry import remove_session
+        from .mcp_tools.browser_registry import remove_session
         remove_session(session_id)
         return _json({"ok": True})
     except Exception as exc:
         return _json({"ok": False, "error": str(exc)}, status=500)
+
+
+async def serve_session_view(request, ctx):
+    """GET /session-view?id=<uuid> — standalone full-screen session stream page.
+
+    Fully self-contained vanilla-JS page: no React, no /vendor imports (those are
+    host-initialized shims that only work inside the dashboard SPA). Opens the
+    stream WebSocket directly and paints JPEG frames + a cursor overlay onto two
+    canvases, replicating the BrowserStream component's protocol. This bypasses
+    the dashboard SPA router (it's an /api/ route) and needs no host runtime, so
+    it works on direct navigation, refresh, and as a shareable deep link.
+    """
+    import html as _html
+    session_id = request.rel_url.query.get("id", "")
+    sid_safe = _html.escape(session_id)
+    # Only hex session ids are valid; guard against anything else being echoed.
+    sid_js = json.dumps(session_id if all(c in "0123456789abcdefABCDEF" for c in session_id) else "")
+    # Look up the instance name from the registry (static per session).
+    instance_name = ""
+    try:
+        from .mcp_tools.browser_registry import get_session as _get_sess
+        _entry = _get_sess(session_id) or {}
+        instance_name = str(_entry.get("instance", "") or "")
+    except Exception:
+        instance_name = ""
+    inst_safe = _html.escape(instance_name)
+    page = """<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ServiceNow Live Stream</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; background: #000; color: #e2e8f0;
+      font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
+    #bar { display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; background: rgba(0,0,0,0.85); border-bottom: 1px solid #222;
+      font-size: 11px; font-family: ui-monospace, monospace; color: #888; }
+    #status { color: #f59e0b; }
+    #status.live { color: #4ade80; }
+    #wrap { position: relative; width: 100%; height: calc(100vh - 37px);
+      display: flex; align-items: center; justify-content: center; }
+    #stage { position: relative;
+      /* Fill available space at 16:9 without collapsing. width is the smaller of
+         the full viewport width and the width implied by the available height. */
+      width: min(100vw, calc((100vh - 37px) * 16 / 9));
+      height: min(calc(100vw * 9 / 16), calc(100vh - 37px)); }
+    canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; }
+    #frame { background: #111; }
+    #cursor { pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div id="bar">
+    <span>Browser Session &middot; __SID_SHORT__ &middot; <span style="color:#cbd5e1">__INSTANCE__</span> &middot; <span id="status">connecting&hellip;</span></span>
+  </div>
+  <div id="wrap"><div id="stage">
+    <canvas id="frame" width="1920" height="1080"></canvas>
+    <canvas id="cursor" width="1920" height="1080"></canvas>
+  </div></div>
+  <script>
+    (function () {
+      var SID = __SID_JS__;
+      if (!SID) { document.getElementById('status').textContent = 'invalid session id'; return; }
+      var W = 1920, H = 1080;
+      var frame = document.getElementById('frame').getContext('2d');
+      var cursorCanvas = document.getElementById('cursor');
+      var cursor = cursorCanvas.getContext('2d');
+      var statusEl = document.getElementById('status');
+      var retry = 0, cs = { x: 0, y: 0, opacity: 0, anim: null };
+
+      function drawCursor(x, y) {
+        cs.x = x; cs.y = y; cs.opacity = 1.0;
+        if (cs.anim !== null) cancelAnimationFrame(cs.anim);
+        function fade() {
+          cs.opacity = Math.max(0, cs.opacity - 0.04);
+          cursor.clearRect(0, 0, W, H);
+          if (cs.opacity > 0) {
+            cursor.save();
+            cursor.globalAlpha = cs.opacity;
+            cursor.beginPath(); cursor.arc(cs.x, cs.y, 14, 0, Math.PI * 2);
+            cursor.strokeStyle = '#3b82f6'; cursor.lineWidth = 2; cursor.stroke();
+            cursor.beginPath(); cursor.arc(cs.x, cs.y, 6, 0, Math.PI * 2);
+            cursor.fillStyle = 'rgba(59,130,246,0.7)'; cursor.fill();
+            cursor.restore();
+            cs.anim = requestAnimationFrame(fade);
+          } else { cs.anim = null; cursor.clearRect(0, 0, W, H); }
+        }
+        cs.anim = requestAnimationFrame(fade);
+      }
+
+      function connect() {
+        var proto = location.protocol === 'https:' ? 'wss' : 'ws';
+        var ws = new WebSocket(proto + '://' + location.host +
+          '/api/apps/servicenow/browser/sessions/' + SID + '/stream');
+        ws.onopen = function () { retry = 0; statusEl.textContent = 'live'; statusEl.className = 'live'; };
+        ws.onmessage = function (e) {
+          try {
+            var msg = JSON.parse(e.data);
+            if (msg.type === 'frame') {
+              var img = new Image();
+              img.onload = function () { frame.drawImage(img, 0, 0); };
+              img.src = 'data:image/jpeg;base64,' + msg.data;
+            } else if (msg.type === 'cursor') {
+              drawCursor(msg.x, msg.y);
+            }
+          } catch (_) {}
+        };
+        ws.onclose = function () {
+          statusEl.textContent = 'disconnected'; statusEl.className = '';
+          if (retry < 3) { retry++; setTimeout(connect, 1000); }
+        };
+        ws.onerror = function () { ws.close(); };
+      }
+      connect();
+    })();
+  </script>
+</body>
+</html>"""
+    page = page.replace("__SID_SHORT__", sid_safe[:8]).replace("__SID_JS__", sid_js).replace("__INSTANCE__", inst_safe or "&mdash;")
+    return web.Response(
+        text=page,
+        content_type="text/html",
+        headers={"Cache-Control": "no-cache"},
+    )
 
 
 def register_routes(ctx=None):
@@ -614,4 +785,5 @@ def register_routes(ctx=None):
         AppRoute("GET", "/browser/sessions/screenshots", list_session_screenshots),
         AppRoute("GET", "/browser/sessions/{session_id}/stream", browser_stream_ws),
         AppRoute("DELETE", "/browser/sessions/{session_id}", stop_browser_session),
+        AppRoute("GET", "/session-view", serve_session_view),
     ]

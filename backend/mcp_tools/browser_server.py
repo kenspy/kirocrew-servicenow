@@ -252,6 +252,7 @@ class BrowserSession:
     _watchdog_task: object = field(default=None, repr=False)
     _relay_server: object = field(default=None, repr=False)   # websockets server
     _relay_clients: set = field(default_factory=set, repr=False)
+    _last_frame: object = field(default=None, repr=False)     # last frame JSON, replayed to new clients
     _cdp: object = field(default=None, repr=False)            # CDP session
 
 
@@ -501,6 +502,14 @@ async def _start_stream_relay(sess: BrowserSession) -> None:
     async def relay_handler(websocket):
         sess._relay_clients.add(websocket)
         try:
+            # Replay the most recent frame so a late-joining client sees the
+            # current screen immediately, instead of waiting for the next
+            # visual change (a static page emits no new screencast frames).
+            if sess._last_frame is not None:
+                try:
+                    await websocket.send(sess._last_frame)
+                except Exception:
+                    pass
             await websocket.wait_closed()
         finally:
             sess._relay_clients.discard(websocket)
@@ -521,6 +530,7 @@ async def _start_stream_relay(sess: BrowserSession) -> None:
             await cdp.send("Page.screencastFrameAck",
                            {"sessionId": params["sessionId"]})
             msg = _json.dumps({"type": "frame", "data": params["data"]})
+            sess._last_frame = msg  # cache for late-joining clients
             await _broadcast_to_relay(sess, msg)
         except Exception:
             pass

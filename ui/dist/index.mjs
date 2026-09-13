@@ -1,6 +1,6 @@
 // src/App.tsx
 import { PageHeader } from "@kirocrew/app-sdk/ui";
-import { useState as useState7 } from "react";
+import { useState as useState7, useEffect as useEffect7 } from "react";
 
 // src/features/instance-switcher/InstanceSwitcher.tsx
 import { Card, CardTitle } from "@kirocrew/app-sdk/ui";
@@ -559,7 +559,7 @@ import { jsx as jsx5, jsxs as jsxs5 } from "react/jsx-runtime";
 var W = 1920;
 var H = 1080;
 var SCALE = 0.75;
-function BrowserStream({ sessionId: sessionId2 }) {
+function BrowserStream({ sessionId }) {
   const frameRef = useRef(null);
   const cursorRef = useRef(null);
   const wsRef = useRef(null);
@@ -602,7 +602,7 @@ function BrowserStream({ sessionId: sessionId2 }) {
   const connect = useCallback4(() => {
     if (wsRef.current?.readyState === WebSocket.OPEN) return;
     const ws = new WebSocket(
-      `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/apps/servicenow/browser/sessions/${sessionId2}/stream`
+      `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/apps/servicenow/browser/sessions/${sessionId}/stream`
     );
     wsRef.current = ws;
     ws.onopen = () => {
@@ -633,7 +633,7 @@ function BrowserStream({ sessionId: sessionId2 }) {
       }
     };
     ws.onerror = () => ws.close();
-  }, [sessionId2, drawCursor]);
+  }, [sessionId, drawCursor]);
   useEffect3(() => {
     connect();
     return () => {
@@ -684,7 +684,7 @@ function BrowserStream({ sessionId: sessionId2 }) {
       color: "rgba(255,255,255,0.4)",
       fontFamily: "monospace"
     }, children: [
-      sessionId2.slice(0, 8),
+      sessionId.slice(0, 8),
       " \xB7 live"
     ] })
   ] });
@@ -767,10 +767,10 @@ function SessionsCard() {
               onClick: (e) => {
                 e.stopPropagation();
                 e.preventDefault();
-                window.open(window.location.origin + "/app/servicenow/session?id=" + s.session_id, "_blank", "noopener,noreferrer");
+                window.open("/api/apps/servicenow/session-view?id=" + s.session_id, "_blank", "noopener,noreferrer");
               },
               className: "px-2 py-0.5 rounded text-xs bg-muted/20 hover:bg-muted/40 transition-colors",
-              title: "Open live stream in new tab",
+              title: "Open live stream in a new tab",
               children: "\u2197"
             }
           ),
@@ -1143,26 +1143,61 @@ function highlight(line, q) {
 
 // src/App.tsx
 import { Fragment as Fragment3, jsx as jsx9, jsxs as jsxs9 } from "react/jsx-runtime";
-var sessionId = new URLSearchParams(window.location.search).get("id") ?? null;
-var isSessionPage = window.location.pathname.endsWith("/session") && !!sessionId;
+var SESSION_OPEN_EVENT = "snd:open-session";
 function ServiceNow() {
   const [reloadKey, setReloadKey] = useState7(0);
+  const [streamSession, setStreamSession] = useState7(null);
   const bump = () => setReloadKey((k) => k + 1);
-  if (isSessionPage && sessionId) {
+  useEffect7(() => {
+    const handler = (e) => {
+      const sid = e.detail;
+      if (sid) setStreamSession(sid);
+    };
+    window.addEventListener(SESSION_OPEN_EVENT, handler);
+    return () => window.removeEventListener(SESSION_OPEN_EVENT, handler);
+  }, []);
+  if (streamSession) {
     return /* @__PURE__ */ jsxs9("div", { style: {
+      position: "fixed",
+      inset: 0,
       background: "#000",
-      minHeight: "100vh",
+      zIndex: 1e3,
       display: "flex",
       flexDirection: "column",
-      alignItems: "center",
-      paddingTop: 16
+      alignItems: "center"
     }, children: [
-      /* @__PURE__ */ jsxs9("div", { style: { color: "#888", fontSize: 11, fontFamily: "monospace", marginBottom: 8 }, children: [
-        "Browser Session \xB7 ",
-        sessionId.slice(0, 8),
-        " \xB7 live"
+      /* @__PURE__ */ jsxs9("div", { style: {
+        width: "100%",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        padding: "8px 16px",
+        background: "rgba(0,0,0,0.8)",
+        borderBottom: "1px solid #222"
+      }, children: [
+        /* @__PURE__ */ jsxs9("span", { style: { color: "#888", fontSize: 11, fontFamily: "monospace" }, children: [
+          "Browser Session \xB7 ",
+          streamSession.slice(0, 8),
+          " \xB7 live"
+        ] }),
+        /* @__PURE__ */ jsx9(
+          "button",
+          {
+            onClick: () => setStreamSession(null),
+            style: {
+              background: "transparent",
+              border: "1px solid #444",
+              color: "#aaa",
+              borderRadius: 4,
+              padding: "2px 10px",
+              cursor: "pointer",
+              fontSize: 12
+            },
+            children: "\u2715 Close"
+          }
+        )
       ] }),
-      /* @__PURE__ */ jsx9(BrowserStream, { sessionId })
+      /* @__PURE__ */ jsx9("div", { style: { flex: 1, width: "100%", display: "flex", alignItems: "center", justifyContent: "center" }, children: /* @__PURE__ */ jsx9(BrowserStream, { sessionId: streamSession }) })
     ] });
   }
   return /* @__PURE__ */ jsxs9(Fragment3, { children: [
@@ -1187,5 +1222,6 @@ function ServiceNow() {
   ] });
 }
 export {
+  SESSION_OPEN_EVENT,
   ServiceNow as default
 };
