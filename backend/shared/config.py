@@ -52,6 +52,7 @@ class Instance:
     auth: AuthConfig = field(default_factory=AuthConfig)
     permissions: Permissions = field(default_factory=Permissions)
     evidence_path: str = ""  # base folder for videos + screenshots; "" = use scratch
+    privacy_mode: bool = False  # blur PII in the live stream / video / screenshots via CSS injection
 
     def to_dict(self) -> dict:
         return {
@@ -61,6 +62,7 @@ class Instance:
             "auth": asdict(self.auth),
             "permissions": self.permissions.to_dict(),
             "evidence_path": self.evidence_path,
+            "privacy_mode": self.privacy_mode,
         }
 
     @classmethod
@@ -72,6 +74,7 @@ class Instance:
             auth=AuthConfig(**(d.get("auth") or {})),
             permissions=Permissions.from_dict(d.get("permissions")),
             evidence_path=d.get("evidence_path", ""),
+            privacy_mode=bool(d.get("privacy_mode", False)),
         )
 
 

@@ -109,8 +109,16 @@ export function SavedSessionsCard() {
       {sessions.length === 0 ? (
         <p className="text-xs text-muted py-2">No saved browser sessions yet</p>
       ) : (
-        <div className="flex flex-col gap-1">
-          {sessions.map(s => (
+        <div className={openSid ? 'flex flex-col gap-1' : 'flex flex-col gap-1 max-h-80 overflow-y-auto'}>
+          {openSid && (
+            <button
+              onClick={() => { setOpenSid(null); setOpenMode(null) }}
+              className="self-start mb-1 px-2 py-0.5 rounded text-xs bg-muted/20 hover:bg-muted/40 transition-colors"
+            >
+              ← Back to all sessions
+            </button>
+          )}
+          {(openSid ? sessions.filter(s => s.session_id === openSid) : sessions).map(s => (
             <div key={s.session_id} className="rounded border border-border/40 overflow-hidden">
               {/* Row */}
               <div className="flex items-center gap-2 px-2 py-1.5 text-xs">

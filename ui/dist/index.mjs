@@ -91,7 +91,9 @@ function InstanceForm({ edit, onClose, onSaved }) {
     tester_username: edit?.tester_username ?? "",
     tester_password: edit?.tester_password_masked ?? "",
     // Evidence folder for browser-lane test artifacts (videos + screenshots).
-    evidence_path: edit?.evidence_path ?? ""
+    evidence_path: edit?.evidence_path ?? "",
+    // Privacy mode: blur PII in the live stream / video / screenshots.
+    privacy_mode: edit?.privacy_mode ?? false
   });
   const [tab, setTab] = useState("connection");
   const [perms, setPerms] = useState(
@@ -100,6 +102,7 @@ function InstanceForm({ edit, onClose, onSaved }) {
   const [test, setTest] = useState(null);
   const [busy, setBusy] = useState(false);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const [revealed, setRevealed] = useState({});
   const payloadForm = () => {
     const f = { ...form };
     if (f.client_secret === SECRET_MASK) f.client_secret = "";
@@ -140,6 +143,10 @@ function InstanceForm({ edit, onClose, onSaved }) {
         await post("/instances/evidence-path", {
           id: edit.id,
           evidence_path: f.evidence_path
+        });
+        await post("/instances/privacy-mode", {
+          id: edit.id,
+          enabled: f.privacy_mode
         });
       } else {
         await post("/instances", { ...f, permissions: perms });
@@ -218,6 +225,34 @@ function InstanceForm({ edit, onClose, onSaved }) {
       }
     )
   ] });
+  const maskedField = (k, label) => {
+    const show = !!revealed[k];
+    return /* @__PURE__ */ jsxs2("label", { className: "block text-xs", children: [
+      /* @__PURE__ */ jsx2("span", { className: "text-muted", children: label }),
+      /* @__PURE__ */ jsxs2("div", { className: "relative mt-0.5", children: [
+        /* @__PURE__ */ jsx2(
+          "input",
+          {
+            type: show ? "text" : "password",
+            value: form[k],
+            onChange: (e) => set(k, e.target.value),
+            className: "w-full rounded border border-border bg-transparent px-2 py-1 pr-8"
+          }
+        ),
+        /* @__PURE__ */ jsx2(
+          "button",
+          {
+            type: "button",
+            tabIndex: -1,
+            onClick: () => setRevealed((r) => ({ ...r, [k]: !r[k] })),
+            title: show ? "Hide" : "Show",
+            className: "absolute inset-y-0 right-0 flex items-center px-2 text-muted hover:text-foreground",
+            children: show ? "\u{1F648}" : "\u{1F441}"
+          }
+        )
+      ] })
+    ] });
+  };
   return /* @__PURE__ */ jsxs2("div", { className: "rounded-md border border-border p-3", children: [
     /* @__PURE__ */ jsxs2("div", { className: "mb-2 flex items-center justify-between", children: [
       /* @__PURE__ */ jsx2("span", { className: "text-xs font-semibold", children: isEdit ? `Edit ${edit.name}` : "Register instance" }),
@@ -293,7 +328,7 @@ function InstanceForm({ edit, onClose, onSaved }) {
         )
       ] }),
       form.auth_kind === "client_credentials" ? /* @__PURE__ */ jsxs2(Fragment, { children: [
-        field("client_id", "Client ID"),
+        maskedField("client_id", "Client ID"),
         field("client_secret", "Client secret", "password")
       ] }) : /* @__PURE__ */ jsxs2(Fragment, { children: [
         field("username", "Username"),
@@ -322,7 +357,7 @@ function InstanceForm({ edit, onClose, onSaved }) {
         /* @__PURE__ */ jsx2("span", { className: "font-medium", children: "admin" }),
         " role. High privilege; stored write-only. Optional \u2014 leave blank to use attach mode."
       ] }),
-      field("tester_username", "Impersonator username"),
+      maskedField("tester_username", "Impersonator username"),
       field("tester_password", "Impersonator password", "password"),
       isEdit && (form.tester_password === SECRET_MASK || edit?.tester_password_masked) && /* @__PURE__ */ jsx2(
         "button",
@@ -355,13 +390,28 @@ function InstanceForm({ edit, onClose, onSaved }) {
           " \xB7 Screenshots \u2192 ",
           /* @__PURE__ */ jsx2("code", { children: "<folder>/sessions/screenshots/" })
         ] })
+      ] }),
+      /* @__PURE__ */ jsxs2("label", { className: "flex items-start gap-2 text-xs cursor-pointer", children: [
+        /* @__PURE__ */ jsx2(
+          "input",
+          {
+            type: "checkbox",
+            checked: !!form.privacy_mode,
+            onChange: (e) => setForm((f) => ({ ...f, privacy_mode: e.target.checked })),
+            className: "mt-0.5"
+          }
+        ),
+        /* @__PURE__ */ jsxs2("span", { children: [
+          /* @__PURE__ */ jsx2("span", { className: "text-foreground", children: "Privacy mode" }),
+          /* @__PURE__ */ jsx2("span", { className: "mt-0.5 block text-[10px] text-muted", children: "Blurs sensitive fields (passwords, SSN, phone, email, DOB, account/card numbers) in the live stream, video, and screenshots. Applied before first paint \u2014 no unblurred flash. Verification still reads true values from the DOM." })
+        ] })
       ] })
     ] }),
     /* @__PURE__ */ jsx2("div", { className: "mt-2 space-y-2", children: test && /* @__PURE__ */ jsxs2("div", { className: "rounded px-2 py-1 text-xs " + (test.ok ? "bg-green-500/15 text-green-500" : "bg-red-500/15 text-red-500"), children: [
       test.ok ? "\u2713 " : "\u2715 ",
       test.message
     ] }) }),
-    /* @__PURE__ */ jsxs2("div", { className: "mt-3 flex items-center justify-end gap-2", children: [
+    /* @__PURE__ */ jsxs2("div", { className: "mt-5 flex items-center justify-end gap-2 border-t border-border pt-3", children: [
       isEdit && /* @__PURE__ */ jsx2(
         "button",
         {
@@ -452,7 +502,7 @@ function InstanceSwitcher({ onSwitch }) {
           /* @__PURE__ */ jsxs3(
             "button",
             {
-              onClick: () => setForm({ id: i.id, name: i.name, url: i.url, active: i.active, auth_kind: i.auth?.kind, client_id: i.auth?.client_id, secret_masked: i.secret_masked, tester_username: i.tester_username, tester_password_masked: i.tester_password_masked, permissions: i.permissions, evidence_path: i.evidence_path }),
+              onClick: () => setForm({ id: i.id, name: i.name, url: i.url, active: i.active, auth_kind: i.auth?.kind, client_id: i.auth?.client_id, secret_masked: i.secret_masked, tester_username: i.tester_username, tester_password_masked: i.tester_password_masked, permissions: i.permissions, evidence_path: i.evidence_path, privacy_mode: i.privacy_mode }),
               className: "min-w-0 flex-1 text-left hover:opacity-80",
               title: "Edit this instance",
               children: [
@@ -752,7 +802,7 @@ function SessionsCard() {
       "Active Sessions",
       sessions.length > 0 && /* @__PURE__ */ jsx6(CountBadge, { count: sessions.length })
     ] }) }),
-    sessions.length === 0 ? /* @__PURE__ */ jsx6("p", { className: "text-xs text-muted py-2", children: "No active browser sessions" }) : /* @__PURE__ */ jsx6("div", { className: "flex flex-col gap-2", children: sessions.map((s) => /* @__PURE__ */ jsxs6("div", { className: "border border-border rounded-md overflow-hidden", children: [
+    sessions.length === 0 ? /* @__PURE__ */ jsx6("p", { className: "text-xs text-muted py-2", children: "No active browser sessions" }) : /* @__PURE__ */ jsx6("div", { className: "flex flex-col gap-2 max-h-40 overflow-y-auto", children: sessions.map((s) => /* @__PURE__ */ jsxs6("div", { className: "border border-border rounded-md overflow-hidden", children: [
       /* @__PURE__ */ jsxs6("div", { className: "flex items-center gap-2 px-3 py-2 text-xs", children: [
         /* @__PURE__ */ jsx6(StatusDot2, { status: s.status }),
         /* @__PURE__ */ jsx6("span", { className: "font-mono text-muted", title: s.session_id, children: s.session_id.slice(0, 8) }),
@@ -872,47 +922,60 @@ function SavedSessionsCard() {
       "Saved Sessions",
       sessions.length > 0 && /* @__PURE__ */ jsx7(CountBadge, { count: sessions.length })
     ] }) }),
-    sessions.length === 0 ? /* @__PURE__ */ jsx7("p", { className: "text-xs text-muted py-2", children: "No saved browser sessions yet" }) : /* @__PURE__ */ jsx7("div", { className: "flex flex-col gap-1", children: sessions.map((s) => /* @__PURE__ */ jsxs7("div", { className: "rounded border border-border/40 overflow-hidden", children: [
-      /* @__PURE__ */ jsxs7("div", { className: "flex items-center gap-2 px-2 py-1.5 text-xs", children: [
-        /* @__PURE__ */ jsx7("span", { className: "font-mono text-muted", title: s.session_id, children: s.session_id.slice(0, 8) }),
-        /* @__PURE__ */ jsx7("span", { className: "text-muted", children: "\xB7" }),
-        /* @__PURE__ */ jsx7("span", { className: "text-muted", children: s.agent }),
-        /* @__PURE__ */ jsx7("span", { className: "text-muted", children: "\xB7" }),
-        /* @__PURE__ */ jsx7("span", { className: "text-muted font-medium", children: s.instance || "\u2014" }),
-        /* @__PURE__ */ jsx7("span", { className: "text-muted", children: "\xB7" }),
-        /* @__PURE__ */ jsx7("span", { className: "text-muted", title: s.closed_at, children: formatDate(s.closed_at) }),
-        /* @__PURE__ */ jsx7("span", { className: "text-muted tabular-nums", children: duration(s.created_at, s.closed_at) }),
-        /* @__PURE__ */ jsxs7("div", { className: "ml-auto flex items-center gap-1", children: [
-          s.video_path && /* @__PURE__ */ jsx7(
-            "button",
-            {
-              onClick: () => toggle(s.session_id, "video"),
-              className: `px-2 py-0.5 rounded text-xs transition-colors ${openSid === s.session_id && openMode === "video" ? "bg-blue-500/20 text-blue-400" : "bg-muted/20 hover:bg-muted/40"}`,
-              title: "Play session recording",
-              children: "\u{1F3AC}"
-            }
-          ),
-          s.screenshot_dir && /* @__PURE__ */ jsx7(
-            "button",
-            {
-              onClick: () => toggle(s.session_id, "screenshots"),
-              className: `px-2 py-0.5 rounded text-xs transition-colors ${openSid === s.session_id && openMode === "screenshots" ? "bg-blue-500/20 text-blue-400" : "bg-muted/20 hover:bg-muted/40"}`,
-              title: "View screenshots",
-              children: "\u{1F4F8}"
-            }
-          )
-        ] })
-      ] }),
-      openSid === s.session_id && openMode === "video" && s.video_path && /* @__PURE__ */ jsx7("div", { className: "border-t border-border bg-black p-2 flex justify-center", children: /* @__PURE__ */ jsx7(
-        "video",
+    sessions.length === 0 ? /* @__PURE__ */ jsx7("p", { className: "text-xs text-muted py-2", children: "No saved browser sessions yet" }) : /* @__PURE__ */ jsxs7("div", { className: openSid ? "flex flex-col gap-1" : "flex flex-col gap-1 max-h-80 overflow-y-auto", children: [
+      openSid && /* @__PURE__ */ jsx7(
+        "button",
         {
-          src: mediaUrl(s.video_path),
-          controls: true,
-          style: { maxWidth: "100%", maxHeight: 400, borderRadius: 4 }
+          onClick: () => {
+            setOpenSid(null);
+            setOpenMode(null);
+          },
+          className: "self-start mb-1 px-2 py-0.5 rounded text-xs bg-muted/20 hover:bg-muted/40 transition-colors",
+          children: "\u2190 Back to all sessions"
         }
-      ) }),
-      openSid === s.session_id && openMode === "screenshots" && s.screenshot_dir && /* @__PURE__ */ jsx7("div", { className: "border-t border-border", children: /* @__PURE__ */ jsx7(ScreenshotGallery, { dir: s.screenshot_dir }) })
-    ] }, s.session_id)) })
+      ),
+      (openSid ? sessions.filter((s) => s.session_id === openSid) : sessions).map((s) => /* @__PURE__ */ jsxs7("div", { className: "rounded border border-border/40 overflow-hidden", children: [
+        /* @__PURE__ */ jsxs7("div", { className: "flex items-center gap-2 px-2 py-1.5 text-xs", children: [
+          /* @__PURE__ */ jsx7("span", { className: "font-mono text-muted", title: s.session_id, children: s.session_id.slice(0, 8) }),
+          /* @__PURE__ */ jsx7("span", { className: "text-muted", children: "\xB7" }),
+          /* @__PURE__ */ jsx7("span", { className: "text-muted", children: s.agent }),
+          /* @__PURE__ */ jsx7("span", { className: "text-muted", children: "\xB7" }),
+          /* @__PURE__ */ jsx7("span", { className: "text-muted font-medium", children: s.instance || "\u2014" }),
+          /* @__PURE__ */ jsx7("span", { className: "text-muted", children: "\xB7" }),
+          /* @__PURE__ */ jsx7("span", { className: "text-muted", title: s.closed_at, children: formatDate(s.closed_at) }),
+          /* @__PURE__ */ jsx7("span", { className: "text-muted tabular-nums", children: duration(s.created_at, s.closed_at) }),
+          /* @__PURE__ */ jsxs7("div", { className: "ml-auto flex items-center gap-1", children: [
+            s.video_path && /* @__PURE__ */ jsx7(
+              "button",
+              {
+                onClick: () => toggle(s.session_id, "video"),
+                className: `px-2 py-0.5 rounded text-xs transition-colors ${openSid === s.session_id && openMode === "video" ? "bg-blue-500/20 text-blue-400" : "bg-muted/20 hover:bg-muted/40"}`,
+                title: "Play session recording",
+                children: "\u{1F3AC}"
+              }
+            ),
+            s.screenshot_dir && /* @__PURE__ */ jsx7(
+              "button",
+              {
+                onClick: () => toggle(s.session_id, "screenshots"),
+                className: `px-2 py-0.5 rounded text-xs transition-colors ${openSid === s.session_id && openMode === "screenshots" ? "bg-blue-500/20 text-blue-400" : "bg-muted/20 hover:bg-muted/40"}`,
+                title: "View screenshots",
+                children: "\u{1F4F8}"
+              }
+            )
+          ] })
+        ] }),
+        openSid === s.session_id && openMode === "video" && s.video_path && /* @__PURE__ */ jsx7("div", { className: "border-t border-border bg-black p-2 flex justify-center", children: /* @__PURE__ */ jsx7(
+          "video",
+          {
+            src: mediaUrl(s.video_path),
+            controls: true,
+            style: { maxWidth: "100%", maxHeight: 400, borderRadius: 4 }
+          }
+        ) }),
+        openSid === s.session_id && openMode === "screenshots" && s.screenshot_dir && /* @__PURE__ */ jsx7("div", { className: "border-t border-border", children: /* @__PURE__ */ jsx7(ScreenshotGallery, { dir: s.screenshot_dir }) })
+      ] }, s.session_id))
+    ] })
   ] });
 }
 

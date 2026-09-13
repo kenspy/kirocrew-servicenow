@@ -78,28 +78,41 @@ def prune_sessions(ctx):
             kept.append(line)
             continue
 
-        # Entry is old — delete associated files
-        video = entry.get("video_path")
-        if video and os.path.isfile(video):
-            try:
-                size = os.path.getsize(video)
-                os.unlink(video)
-                bytes_freed += size
-            except OSError:
-                pass
+        # Entry is old — delete associated files.
+        def _dir_size(path):
+            total = 0
+            for root, _dirs, files in os.walk(path):
+                for f in files:
+                    try:
+                        total += os.path.getsize(os.path.join(root, f))
+                    except OSError:
+                        pass
+            return total
 
-        screenshot_dir = entry.get("screenshot_dir")
-        if screenshot_dir and os.path.isdir(screenshot_dir):
+        session_dir = entry.get("session_dir")
+        if session_dir and os.path.isdir(session_dir):
+            # New per-session layout: one rmtree deletes video + screenshots.
             try:
-                size = sum(
-                    os.path.getsize(os.path.join(screenshot_dir, f))
-                    for f in os.listdir(screenshot_dir)
-                    if os.path.isfile(os.path.join(screenshot_dir, f))
-                )
-                shutil.rmtree(screenshot_dir, ignore_errors=True)
-                bytes_freed += size
+                bytes_freed += _dir_size(session_dir)
+                shutil.rmtree(session_dir, ignore_errors=True)
             except OSError:
                 pass
+        else:
+            # Old flat layout: delete the video file and screenshot dir separately.
+            video = entry.get("video_path")
+            if video and os.path.isfile(video):
+                try:
+                    bytes_freed += os.path.getsize(video)
+                    os.unlink(video)
+                except OSError:
+                    pass
+            screenshot_dir = entry.get("screenshot_dir")
+            if screenshot_dir and os.path.isdir(screenshot_dir):
+                try:
+                    bytes_freed += _dir_size(screenshot_dir)
+                    shutil.rmtree(screenshot_dir, ignore_errors=True)
+                except OSError:
+                    pass
 
         removed += 1
 

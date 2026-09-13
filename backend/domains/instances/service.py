@@ -61,6 +61,12 @@ class InstancesService:
         inst.evidence_path = evidence_path.strip()
         return inst.to_dict()
 
+    def update_privacy_mode(self, instance_id: str, enabled: bool) -> dict:
+        """Enable or disable privacy mode (PII blur) for an instance."""
+        inst = self.config.get_instance(instance_id)
+        inst.privacy_mode = bool(enabled)
+        return inst.to_dict()
+
     def set_permissions(self, instance_id: str, **perms: bool) -> dict:
         inst = self.config.get_instance(instance_id)
         for op, val in perms.items():

@@ -40,6 +40,8 @@ export function InstanceForm({ edit, onClose, onSaved }: Props) {
     tester_password: edit?.tester_password_masked ?? '',
     // Evidence folder for browser-lane test artifacts (videos + screenshots).
     evidence_path: (edit as any)?.evidence_path ?? '',
+    // Privacy mode: blur PII in the live stream / video / screenshots.
+    privacy_mode: (edit as any)?.privacy_mode ?? false,
   })
   const [tab, setTab] = useState<'connection' | 'impersonator' | 'settings'>('connection')
   const [perms, setPerms] = useState<Record<string, boolean>>(
@@ -48,6 +50,7 @@ export function InstanceForm({ edit, onClose, onSaved }: Props) {
   const [test, setTest] = useState<{ ok?: boolean; message?: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }))
+  const [revealed, setRevealed] = useState<Record<string, boolean>>({})
 
   // Strip any secret field still holding the unchanged mask, so the mask is never
   // submitted as a real value (backend then keeps the existing secret).
@@ -97,6 +100,11 @@ export function InstanceForm({ edit, onClose, onSaved }: Props) {
         await post('/instances/evidence-path', {
           id: edit.id,
           evidence_path: f.evidence_path,
+        })
+        // persist privacy mode toggle
+        await post('/instances/privacy-mode', {
+          id: edit.id,
+          enabled: f.privacy_mode,
         })
       } else {
         // New instances are registered INACTIVE — the user activates deliberately
@@ -161,6 +169,33 @@ export function InstanceForm({ edit, onClose, onSaved }: Props) {
       />
     </label>
   )
+
+  // Field whose value is masked by default with an eye toggle to reveal it.
+  const maskedField = (k: keyof typeof form, label: string) => {
+    const show = !!revealed[k as string]
+    return (
+      <label className="block text-xs">
+        <span className="text-muted">{label}</span>
+        <div className="relative mt-0.5">
+          <input
+            type={show ? 'text' : 'password'}
+            value={form[k]}
+            onChange={(e) => set(k, e.target.value)}
+            className="w-full rounded border border-border bg-transparent px-2 py-1 pr-8"
+          />
+          <button
+            type="button"
+            tabIndex={-1}
+            onClick={() => setRevealed((r) => ({ ...r, [k as string]: !r[k as string] }))}
+            title={show ? 'Hide' : 'Show'}
+            className="absolute inset-y-0 right-0 flex items-center px-2 text-muted hover:text-foreground"
+          >
+            {show ? '🙈' : '👁'}
+          </button>
+        </div>
+      </label>
+    )
+  }
 
   return (
     <div className="rounded-md border border-border p-3">
@@ -228,7 +263,7 @@ export function InstanceForm({ edit, onClose, onSaved }: Props) {
         </label>
         {form.auth_kind === 'client_credentials' ? (
           <>
-            {field('client_id', 'Client ID')}
+            {maskedField('client_id', 'Client ID')}
             {field('client_secret', 'Client secret', 'password')}
           </>
         ) : (
@@ -259,7 +294,7 @@ export function InstanceForm({ edit, onClose, onSaved }: Props) {
           <span className="font-medium"> impersonator</span> or <span className="font-medium">admin</span> role.
           High privilege; stored write-only. Optional — leave blank to use attach mode.
         </p>
-        {field('tester_username', 'Impersonator username')}
+        {maskedField('tester_username', 'Impersonator username')}
         {field('tester_password', 'Impersonator password', 'password')}
         {isEdit && (form.tester_password === SECRET_MASK || edit?.tester_password_masked) && (
           <button type="button" disabled={busy} onClick={clearTester}
@@ -288,6 +323,23 @@ export function InstanceForm({ edit, onClose, onSaved }: Props) {
             Videos → <code>{'<folder>/sessions/video/'}</code> · Screenshots → <code>{'<folder>/sessions/screenshots/'}</code>
           </span>
         </label>
+
+        <label className="flex items-start gap-2 text-xs cursor-pointer">
+          <input
+            type="checkbox"
+            checked={!!form.privacy_mode}
+            onChange={(e) => setForm((f) => ({ ...f, privacy_mode: e.target.checked }))}
+            className="mt-0.5"
+          />
+          <span>
+            <span className="text-foreground">Privacy mode</span>
+            <span className="mt-0.5 block text-[10px] text-muted">
+              Blurs sensitive fields (passwords, SSN, phone, email, DOB, account/card numbers)
+              in the live stream, video, and screenshots. Applied before first paint — no unblurred
+              flash. Verification still reads true values from the DOM.
+            </span>
+          </span>
+        </label>
       </div>
       )}
 
@@ -298,7 +350,7 @@ export function InstanceForm({ edit, onClose, onSaved }: Props) {
           </div>
         )}
       </div>
-      <div className="mt-3 flex items-center justify-end gap-2">
+      <div className="mt-5 flex items-center justify-end gap-2 border-t border-border pt-3">
         {isEdit && (
           <button disabled={busy} onClick={del}
             className="mr-auto rounded border border-red-500/40 px-3 py-1 text-xs text-red-500 hover:bg-red-500/10 disabled:opacity-50">

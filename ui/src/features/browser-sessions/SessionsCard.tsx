@@ -86,7 +86,7 @@ export function SessionsCard() {
       {sessions.length === 0 ? (
         <p className="text-xs text-muted py-2">No active browser sessions</p>
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 max-h-40 overflow-y-auto">
           {sessions.map(s => (
             <div key={s.session_id} className="border border-border rounded-md overflow-hidden">
               {/* Session row */}

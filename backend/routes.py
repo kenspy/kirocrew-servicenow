@@ -176,6 +176,26 @@ async def set_evidence_path(request, ctx):
         return _json({"error": f"instance not found: {instance_id}"}, status=404)
 
 
+async def set_privacy_mode(request, ctx):
+    """Enable or disable privacy mode (PII blur) for an instance.
+
+    When enabled, the browser session injects a page-level CSS blur (via
+    add_init_script, before first paint) over sensitive fields so the live
+    stream, video recording, and screenshots are all redacted. DOM-read
+    verification still sees true values (CSS does not change the DOM).
+    """
+    body = await request.json()
+    c = get_container()
+    instance_id = body.get("id", "")
+    enabled = bool(body.get("enabled", False))
+    try:
+        d = c.instances.update_privacy_mode(instance_id, enabled)
+        c.save()
+        return _json(d)
+    except KeyError:
+        return _json({"error": f"instance not found: {instance_id}"}, status=404)
+
+
 async def activity_log(request, ctx):
     c = get_container()
     q = request.query
@@ -777,6 +797,7 @@ def register_routes(ctx=None):
         AppRoute("GET", "/instances/tester-credential", get_tester_credential),
         AppRoute("GET", "/status", status),
         AppRoute("POST", "/instances/evidence-path", set_evidence_path),
+        AppRoute("POST", "/instances/privacy-mode", set_privacy_mode),
         AppRoute("GET", "/activity", activity_log),
         AppRoute("GET", "/agents", list_agents),
         AppRoute("GET", "/browser/sessions", list_browser_sessions),

@@ -81,6 +81,43 @@ _CURSOR_JS = """
 """
 
 
+# Privacy mode: injected via context.add_init_script so it runs BEFORE the page's
+# own scripts on every navigation — the <style> is in the DOM before first paint,
+# so sensitive content is never rendered sharp (no unblurred flash in the
+# stream/video/screenshots). Selector-based rules also catch dynamically-inserted
+# content (async ServiceNow lists/rows) with no re-injection. CSS only — the DOM
+# is unchanged, so get_text / evaluate verification still reads true values.
+_PRIVACY_BLUR_JS = r"""
+(() => {
+  var CSS = [
+    /* Password fields — always fully masked */
+    'input[type="password"] { -webkit-text-security: disc !important; text-security: disc !important; }',
+    /* Explicit opt-in: anything the page or the agent tags as sensitive */
+    '[data-pii], .sn-pii, .privacy-blur { filter: blur(7px) !important; }',
+    /* Common ServiceNow PII field names (form inputs + read-only spans) */
+    '[id*="ssn" i], [id*="social_security" i], [id*="tax_id" i],',
+    '[id*="phone" i], [id*="mobile" i], [id*="email" i],',
+    '[id*="date_of_birth" i], [id*="dob" i], [id*="passport" i],',
+    '[id*="credit_card" i], [id*="account_number" i], [id*="bank" i],',
+    '[aria-label*="ssn" i], [aria-label*="phone" i], [aria-label*="email" i]',
+    '{ filter: blur(7px) !important; }',
+  ].join('\n');
+  function inject() {
+    if (document.getElementById('__sn_privacy_style')) return;
+    var st = document.createElement('style');
+    st.id = '__sn_privacy_style';
+    st.textContent = CSS;
+    (document.head || document.documentElement).appendChild(st);
+  }
+  inject();
+  // Re-assert if the head is replaced (SPA re-render) — cheap idempotent guard.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', inject);
+  }
+})();
+"""
+
+
 # ---------------------------------------------------------------------------
 # Tool schemas
 # ---------------------------------------------------------------------------
@@ -247,6 +284,7 @@ class BrowserSession:
     created_at: str
     video_dir: Path
     instance: str = "unknown"
+    session_dir: Path = field(default_factory=lambda: SCRATCH)  # {evidence}/sessions/{sid}
     _screenshot_dir: Path = field(default_factory=lambda: SCRATCH, repr=False)
     _last_activity: float = field(default_factory=time.time, repr=False)
     _watchdog_task: object = field(default=None, repr=False)
@@ -381,6 +419,7 @@ async def _close_session(session_id: str) -> str | None:
         "closed_at": now_iso(),
         "video_path": str(video_path) if video_path else None,
         "screenshot_dir": str(sess._screenshot_dir),
+        "session_dir": str(sess.session_dir),
     })
     return video_path
 
@@ -555,11 +594,13 @@ async def _session_create(agent_name: str = "") -> dict:
     # Resolve evidence folder: instance config > $KIROCREW_SCRATCH
     evidence_base: Path | None = None
     instance_name = "unknown"
+    privacy_mode = False
     try:
         from backend.container import _load_config as _lc
         cfg = _lc()
         inst = cfg.get_active()
         instance_name = inst.name
+        privacy_mode = bool(getattr(inst, "privacy_mode", False))
         if inst.evidence_path:
             evidence_base = Path(inst.evidence_path).expanduser()
     except Exception:
@@ -567,8 +608,11 @@ async def _session_create(agent_name: str = "") -> dict:
     if evidence_base is None:
         evidence_base = SCRATCH
 
-    video_dir = evidence_base / "sessions" / "video"
-    screenshot_dir = evidence_base / "sessions" / "screenshots"
+    # Per-session folder: {evidence}/sessions/{session_id}/{video,screenshots}
+    # so cleanup (cron or manual) is a single rmtree of the session folder.
+    session_dir = evidence_base / "sessions" / sid
+    video_dir = session_dir / "video"
+    screenshot_dir = session_dir / "screenshots"
     video_dir.mkdir(parents=True, exist_ok=True)
     screenshot_dir.mkdir(parents=True, exist_ok=True)
 
@@ -577,11 +621,18 @@ async def _session_create(agent_name: str = "") -> dict:
         record_video_size={"width": 1920, "height": 1080},
         viewport={"width": 1920, "height": 1080},
     )
+    # Privacy mode: inject a CSS blur BEFORE first paint (add_init_script runs
+    # before the page's own scripts on every navigation), so PII is never shown
+    # unblurred in the stream/video/screenshots. DOM reads are unaffected — CSS
+    # does not change the DOM, so get_text / evaluate still see true values.
+    if privacy_mode:
+        await context.add_init_script(_PRIVACY_BLUR_JS)
     page = await context.new_page()
     sess = BrowserSession(
         session_id=sid, context=context, page=page,
         agent=agent_name or os.environ.get("KIROCREW_AGENT_NAME", "unknown"),
         created_at=now_iso(), video_dir=video_dir,
+        session_dir=session_dir,
         _screenshot_dir=screenshot_dir,
         instance=instance_name,
     )
