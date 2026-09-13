@@ -1,0 +1,36 @@
+#!/bin/sh
+#
+# pre-push hook — block direct pushes to protected branches.
+#
+# The repo is private on a free GitHub plan, so server-side branch protection
+# is unavailable. This hook enforces the feature-branch → PR workflow locally:
+# it refuses any push whose destination ref is a protected branch.
+#
+# Bypass (discouraged, for emergencies only): git push --no-verify
+#
+# Reads stdin lines: <local ref> <local sha> <remote ref> <remote sha>
+
+protected_branches="main master"
+remote="$1"
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+    # remote_ref looks like refs/heads/main
+    branch=$(printf '%s' "$remote_ref" | sed 's#^refs/heads/##')
+    for pb in $protected_branches; do
+        if [ "$branch" = "$pb" ]; then
+            echo "" >&2
+            echo "✋ pre-push: direct push to '$pb' is blocked." >&2
+            echo "   Use a feature branch and open a PR instead:" >&2
+            echo "" >&2
+            echo "     git switch -c feat/your-change" >&2
+            echo "     git push -u origin feat/your-change" >&2
+            echo "     gh pr create --base main" >&2
+            echo "" >&2
+            echo "   (Emergency bypass: git push --no-verify)" >&2
+            echo "" >&2
+            exit 1
+        fi
+    done
+done
+
+exit 0
