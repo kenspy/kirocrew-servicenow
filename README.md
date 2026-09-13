@@ -1,5 +1,11 @@
 # ServiceNow
 
+![version](https://img.shields.io/badge/version-0.2.0-blue)
+![macOS](https://img.shields.io/badge/macOS-supported-success?logo=apple&logoColor=white)
+![Windows](https://img.shields.io/badge/Windows-planned-lightgrey?logo=windows&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux-planned-lightgrey?logo=linux&logoColor=white)
+![Web UI](https://img.shields.io/badge/Web_UI-via_Kiro_Crew_host-blueviolet?logo=googlechrome&logoColor=white)
+
 **Develop, review, and verify ServiceNow integrations end to end — from a spec, across an API lane and a browser lane, with every write gated and logged.**
 
 A Kiro Crew app that turns a ServiceNow instance into a first-class development target. It reads the instance deeply, plans changes as an approved spec, builds them through both the Table/scoped-record API and a real logged-in browser (Flow Designer, spoke wizards, UI-only steps), and independently verifies the result — all under per-instance CRUD permissions and an instance-tagged audit log.
