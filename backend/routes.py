@@ -464,11 +464,13 @@ async def list_session_screenshots(request, ctx):
     try:
         from .mcp_tools.browser_registry import registry_path
         allowed_roots = [str(registry_path().parent)]
+        # Allow every registered instance's evidence folder (not just active) —
+        # saved sessions can belong to any instance you've used.
         try:
             from .container import get_container
-            inst = get_container().config.get_active()
-            if inst.evidence_path:
-                allowed_roots.append(str(_Path(inst.evidence_path).expanduser()))
+            for inst in get_container().config.instances:
+                if getattr(inst, "evidence_path", ""):
+                    allowed_roots.append(str(_Path(inst.evidence_path).expanduser()))
         except Exception:
             pass
         d = _Path(dir_str).resolve()
@@ -505,13 +507,16 @@ async def serve_session_media(request, ctx):
         allowed_roots = [
             str(registry_path().parent),  # app-data/.../browser-sessions/
         ]
-        # Also allow the configured evidence folder path from config
+        # Allow the evidence folder of EVERY registered instance — a saved
+        # session can belong to any instance you've used, not just the active
+        # one. Scoping to only the active instance broke media playback after
+        # switching instances (the files exist but were refused).
         try:
             from .container import get_container
             c = get_container()
-            inst = c.config.get_active()
-            if inst.evidence_path:
-                allowed_roots.append(str(_Path(inst.evidence_path).expanduser()))
+            for inst in c.config.instances:
+                if getattr(inst, "evidence_path", ""):
+                    allowed_roots.append(str(_Path(inst.evidence_path).expanduser()))
         except Exception:
             pass
         file_path = _Path(file_path_str).resolve()
