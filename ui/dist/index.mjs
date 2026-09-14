@@ -498,7 +498,7 @@ function InstanceSwitcher({ onSwitch }) {
               onSwitch?.();
             }
           }
-        ) : instances.length === 0 ? /* @__PURE__ */ jsx3("p", { className: "text-sm text-muted", children: "No instances registered yet." }) : /* @__PURE__ */ jsx3("ul", { className: "max-h-40 divide-y divide-border overflow-y-auto", children: instances.map((i) => /* @__PURE__ */ jsxs3("li", { className: "flex items-center justify-between py-2", children: [
+        ) : instances.length === 0 ? /* @__PURE__ */ jsx3("p", { className: "text-sm text-muted", children: "No instances registered yet." }) : /* @__PURE__ */ jsx3("ul", { className: "max-h-40 divide-y divide-border overflow-y-auto snd-scroll", children: instances.map((i) => /* @__PURE__ */ jsxs3("li", { className: "flex items-center justify-between py-2", children: [
           /* @__PURE__ */ jsxs3(
             "button",
             {
@@ -562,7 +562,7 @@ function AgentsCard() {
       "Agents ",
       /* @__PURE__ */ jsx4(CountBadge, { count: agents.length })
     ] }) }),
-    agents.length === 0 ? /* @__PURE__ */ jsx4("p", { className: "text-sm text-muted", children: "No agents bundled with this app." }) : /* @__PURE__ */ jsx4("ul", { className: "max-h-40 space-y-2 overflow-y-auto", children: agents.map((a) => /* @__PURE__ */ jsxs4(
+    agents.length === 0 ? /* @__PURE__ */ jsx4("p", { className: "text-sm text-muted", children: "No agents bundled with this app." }) : /* @__PURE__ */ jsx4("ul", { className: "max-h-40 space-y-2 overflow-y-auto snd-scroll", children: agents.map((a) => /* @__PURE__ */ jsxs4(
       "li",
       {
         className: "flex items-center gap-3 rounded-md border border-border/50 px-3 py-2",
@@ -795,7 +795,7 @@ function SessionsCard() {
       "Active Sessions",
       sessions.length > 0 && /* @__PURE__ */ jsx6(CountBadge, { count: sessions.length })
     ] }) }),
-    sessions.length === 0 ? /* @__PURE__ */ jsx6("p", { className: "text-xs text-muted py-2", children: "No active browser sessions" }) : /* @__PURE__ */ jsxs6("div", { className: openSid ? "flex flex-col gap-2" : "flex flex-col gap-2 max-h-40 overflow-y-auto", children: [
+    sessions.length === 0 ? /* @__PURE__ */ jsx6("p", { className: "text-xs text-muted py-2", children: "No active browser sessions" }) : /* @__PURE__ */ jsxs6("div", { className: openSid ? "flex flex-col gap-2" : "flex flex-col gap-2 max-h-40 overflow-y-auto snd-scroll", children: [
       openSid && /* @__PURE__ */ jsx6(
         "button",
         {
@@ -925,7 +925,7 @@ function SavedSessionsCard() {
       "Saved Sessions",
       sessions.length > 0 && /* @__PURE__ */ jsx7(CountBadge, { count: sessions.length })
     ] }) }),
-    sessions.length === 0 ? /* @__PURE__ */ jsx7("p", { className: "text-xs text-muted py-2", children: "No saved browser sessions yet" }) : /* @__PURE__ */ jsxs7("div", { className: openSid ? "flex flex-col gap-1" : "flex flex-col gap-1 max-h-80 overflow-y-auto", children: [
+    sessions.length === 0 ? /* @__PURE__ */ jsx7("p", { className: "text-xs text-muted py-2", children: "No saved browser sessions yet" }) : /* @__PURE__ */ jsxs7("div", { className: openSid ? "flex flex-col gap-1" : "flex flex-col gap-1 max-h-80 overflow-y-auto snd-scroll", children: [
       openSid && /* @__PURE__ */ jsx7(
         "button",
         {
@@ -1175,7 +1175,7 @@ function PayloadViewer({ label, value }) {
         }
       )
     ] }),
-    /* @__PURE__ */ jsxs8("div", { className: "max-h-80 overflow-y-auto font-mono text-[11px] leading-relaxed", children: [
+    /* @__PURE__ */ jsxs8("div", { className: "max-h-80 overflow-y-auto font-mono text-[11px] leading-relaxed snd-scroll", children: [
       shown.length === 0 ? /* @__PURE__ */ jsx8("div", { className: "px-2 py-1 text-muted", children: "no matching lines" }) : shown.map((r) => /* @__PURE__ */ jsxs8("div", { className: "flex", children: [
         /* @__PURE__ */ jsx8("span", { className: "select-none border-r border-border/30 px-2 text-right text-muted/50", style: { minWidth: "3ch" }, children: r.n }),
         /* @__PURE__ */ jsx8("span", { className: "whitespace-pre-wrap break-all px-2", children: highlight(r.line, q) })
@@ -1267,6 +1267,19 @@ function ServiceNow() {
     ] });
   }
   return /* @__PURE__ */ jsxs9(Fragment3, { children: [
+    /* @__PURE__ */ jsx9("style", { children: `
+        .snd-scroll { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+        .snd-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+        .snd-scroll::-webkit-scrollbar-track { background: transparent; }
+        .snd-scroll::-webkit-scrollbar-thumb {
+          background-color: transparent;
+          border-radius: 8px;
+          transition: background-color 0.2s ease;
+        }
+        .snd-scroll:hover { scrollbar-color: rgba(148,163,184,0.5) transparent; }
+        .snd-scroll:hover::-webkit-scrollbar-thumb { background-color: rgba(148,163,184,0.5); }
+        .snd-scroll:hover::-webkit-scrollbar-thumb:hover { background-color: rgba(148,163,184,0.8); }
+      ` }),
     /* @__PURE__ */ jsx9(
       PageHeader,
       {
@@ -1274,7 +1287,7 @@ function ServiceNow() {
         subtitle: "Agent activity on your ServiceNow instances"
       }
     ),
-    /* @__PURE__ */ jsxs9("div", { className: "px-6 pb-8 overflow-y-auto flex-1 min-h-0 space-y-4", children: [
+    /* @__PURE__ */ jsxs9("div", { className: "px-6 pb-8 overflow-y-auto flex-1 min-h-0 space-y-4 snd-scroll", children: [
       /* @__PURE__ */ jsxs9("div", { className: "grid grid-cols-1 items-stretch gap-4 md:grid-cols-2", children: [
         /* @__PURE__ */ jsx9(InstanceSwitcher, { onSwitch: bump }),
         /* @__PURE__ */ jsx9(AgentsCard, {})

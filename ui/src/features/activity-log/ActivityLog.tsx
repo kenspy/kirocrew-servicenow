@@ -201,7 +201,7 @@ function PayloadViewer({ label, value }: { label: string; value: unknown }) {
           {expanded ? 'Collapse' : 'Expand'}
         </button>
       </div>
-      <div className="max-h-80 overflow-y-auto font-mono text-[11px] leading-relaxed">
+      <div className="max-h-80 overflow-y-auto font-mono text-[11px] leading-relaxed snd-scroll">
         {shown.length === 0 ? (
           <div className="px-2 py-1 text-muted">no matching lines</div>
         ) : (
