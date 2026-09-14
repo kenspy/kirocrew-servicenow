@@ -64,11 +64,28 @@ export default function ServiceNow() {
 
   return (
     <>
+      {/* Hover-reveal scrollbars: thumb is transparent at rest and fades in
+          when the scroll container (or the page) is hovered. Scoped to the
+          .snd-scroll class so it never touches the host dashboard's chrome.
+          WebKit (the dashboard's Chromium) is the target engine. */}
+      <style>{`
+        .snd-scroll { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+        .snd-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+        .snd-scroll::-webkit-scrollbar-track { background: transparent; }
+        .snd-scroll::-webkit-scrollbar-thumb {
+          background-color: transparent;
+          border-radius: 8px;
+          transition: background-color 0.2s ease;
+        }
+        .snd-scroll:hover { scrollbar-color: rgba(148,163,184,0.5) transparent; }
+        .snd-scroll:hover::-webkit-scrollbar-thumb { background-color: rgba(148,163,184,0.5); }
+        .snd-scroll:hover::-webkit-scrollbar-thumb:hover { background-color: rgba(148,163,184,0.8); }
+      `}</style>
       <PageHeader
         title="ServiceNow"
         subtitle="Agent activity on your ServiceNow instances"
       />
-      <div className="px-6 pb-8 overflow-y-auto flex-1 min-h-0 space-y-4">
+      <div className="px-6 pb-8 overflow-y-auto flex-1 min-h-0 space-y-4 snd-scroll">
         <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
           <InstanceSwitcher onSwitch={bump} />
           <AgentsCard />

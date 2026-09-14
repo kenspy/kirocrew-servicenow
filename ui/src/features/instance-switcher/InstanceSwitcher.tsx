@@ -72,7 +72,7 @@ export function InstanceSwitcher({ onSwitch }: { onSwitch?: () => void }) {
       ) : instances.length === 0 ? (
         <p className="text-sm text-muted">No instances registered yet.</p>
       ) : (
-        <ul className="max-h-40 divide-y divide-border overflow-y-auto">
+        <ul className="max-h-40 divide-y divide-border overflow-y-auto snd-scroll">
           {instances.map((i) => (
             <li key={i.id} className="flex items-center justify-between py-2">
               <button

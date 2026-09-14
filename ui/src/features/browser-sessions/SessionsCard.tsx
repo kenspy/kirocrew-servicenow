@@ -82,7 +82,7 @@ export function SessionsCard() {
       {sessions.length === 0 ? (
         <p className="text-xs text-muted py-2">No active browser sessions</p>
       ) : (
-        <div className={openSid ? 'flex flex-col gap-2' : 'flex flex-col gap-2 max-h-40 overflow-y-auto'}>
+        <div className={openSid ? 'flex flex-col gap-2' : 'flex flex-col gap-2 max-h-40 overflow-y-auto snd-scroll'}>
           {openSid && (
             <button
               onClick={() => setOpenSid(null)}

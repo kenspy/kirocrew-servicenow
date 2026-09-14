@@ -63,7 +63,7 @@ export function AgentsCard() {
         {agents.length === 0 ? (
           <p className="text-sm text-muted">No agents bundled with this app.</p>
         ) : (
-          <ul className="max-h-40 space-y-2 overflow-y-auto">
+          <ul className="max-h-40 space-y-2 overflow-y-auto snd-scroll">
             {agents.map((a) => (
               <li
                 key={a.name}
