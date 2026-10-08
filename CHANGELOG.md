@@ -1,0 +1,31 @@
+# Changelog
+
+All notable changes to the ServiceNow app are documented here.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.2.0] - 2026-10-08
+
+First tagged release.
+
+### Added
+- **Spec-driven development** — non-trivial changes are planned Requirements → Design → Tasks and approved before any code is written.
+- **Scoped-record provisioner** — a server-side provisioner creates records in the correct application scope and update set, which the raw Table API cannot do on its own.
+- **API lane + browser lane** — build changes through both the Table/scoped-record API and a real logged-in browser (Flow Designer, spoke wizards, UI-only steps).
+- **Independent verification** — a tester lane confirms results via fast DOM reads and record API checks.
+- **Per-instance CRUD permissions** and an **instance-tagged audit log** gating every write.
+- **Architect official-docs lookup** — the architect can cite current ServiceNow docs via `web_search`/`web_fetch` when designing scoped-app architecture (#11).
+- **GitHub dev workflow** — `.gitignore`, pre-push hook, `CONTRIBUTING`, and `AGENTS.md` repo conventions (#1, #6).
+
+### Changed
+- Renamed the `servicenow-developer` skill to `servicenow-development` (skill names the procedure, not the agent) (#7).
+- Hover-reveal scrollbars on scrollable UI cards (#8).
+
+### Fixed
+- Serve saved-session media from all instances, not just the active one (#9).
+
+### Licensing
+- Dual-notice **Commons Clause + MIT** license added (#10).
+
+[0.2.0]: https://github.com/kenspy/kirocrew-servicenow/releases/tag/v0.2.0
