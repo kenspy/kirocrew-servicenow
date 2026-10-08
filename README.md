@@ -14,6 +14,12 @@ A Kiro Crew app that turns a ServiceNow instance into a first-class development 
 
 ---
 
+<p align="center">
+  <img src="assets/kirocrew_servicenow_0.png" alt="ServiceNow dashboard — instances, agents, sessions, and the instance-tagged activity log" width="900">
+</p>
+
+---
+
 ## Highlights
 
 - **Spec-driven development** — every non-trivial change is planned Requirements → Design → Tasks and approved before any code is written.
