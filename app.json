@@ -12,6 +12,13 @@
     "mcp",
     "specs"
   ],
+  "platform": {
+    "os": [
+      "macos",
+      "linux",
+      "windows"
+    ]
+  },
   "highlights": [
     "Develop ServiceNow integrations from a spec \u2014 Requirements \u2192 Design \u2192 Tasks, approved before any code",
     "Scoped-record creation lands in the correct scope + update set via a server-side provisioner (raw Table API can't)",
