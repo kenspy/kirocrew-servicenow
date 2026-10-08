@@ -1,449 +1,392 @@
-// src/App.tsx
-import { PageHeader } from "@kirocrew/app-sdk/ui";
-import { useState as useState7, useEffect as useEffect7 } from "react";
-
-// src/features/instance-switcher/InstanceSwitcher.tsx
-import { Card, CardTitle } from "@kirocrew/app-sdk/ui";
-import { useCallback as useCallback2, useEffect, useState as useState2 } from "react";
-import { Plus } from "lucide-react";
-
-// src/shared/ui.tsx
-import { useAppApi } from "@kirocrew/app-sdk";
-import { useCallback } from "react";
-import { jsx, jsxs } from "react/jsx-runtime";
-var BASE = "/api/apps/servicenow";
-function useSndApi() {
-  const api = useAppApi();
-  const get = useCallback((path) => api.get(`${BASE}${path}`), [api]);
-  const post = useCallback(
-    (path, body) => api.post(`${BASE}${path}`, body),
-    [api]
+import { jsx as e, jsxs as s, Fragment as P } from "react/jsx-runtime";
+import { Card as F, CardTitle as M, PageHeader as te } from "@kirocrew/app-sdk/ui";
+import { useCallback as $, useState as y, useEffect as k, useRef as I } from "react";
+import { Plus as se, MessageSquare as ne } from "lucide-react";
+import { useAppApi as K, useNavigate as re, useChatLauncher as ae } from "@kirocrew/app-sdk";
+const H = "/api/apps/servicenow";
+function D() {
+  const t = K(), o = $((n) => t.get(`${H}${n}`), [t]), r = $(
+    (n, d) => t.post(`${H}${n}`, d),
+    [t]
   );
-  return { get, post };
+  return { get: o, post: r };
 }
-function StatusPill({ ok, label }) {
-  return /* @__PURE__ */ jsxs(
+function oe({ ok: t, label: o }) {
+  return /* @__PURE__ */ s(
     "span",
     {
-      className: "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium " + (ok ? "bg-green-500/15 text-green-500" : "bg-red-500/15 text-red-500"),
+      className: "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium " + (t ? "bg-green-500/15 text-green-500" : "bg-red-500/15 text-red-500"),
       children: [
-        /* @__PURE__ */ jsx("span", { className: "h-1.5 w-1.5 rounded-full " + (ok ? "bg-green-500" : "bg-red-500") }),
-        label
+        /* @__PURE__ */ e("span", { className: "h-1.5 w-1.5 rounded-full " + (t ? "bg-green-500" : "bg-red-500") }),
+        o
       ]
     }
   );
 }
-function CountBadge({ count }) {
-  return /* @__PURE__ */ jsx(
+function j({ count: t }) {
+  return /* @__PURE__ */ e(
     "span",
     {
       className: "ml-2 rounded bg-muted/30 px-2 py-0.5 text-[11px] font-medium text-muted",
-      children: count
+      children: t
     }
   );
 }
-function PermBadges({ perms }) {
-  const ops = ["create", "read", "update", "delete"].filter((op) => perms?.[op]);
-  return /* @__PURE__ */ jsx("div", { className: "flex gap-1", children: ops.map((op) => /* @__PURE__ */ jsx(
+function le({ perms: t }) {
+  const o = ["create", "read", "update", "delete"].filter((r) => t == null ? void 0 : t[r]);
+  return /* @__PURE__ */ e("div", { className: "flex gap-1", children: o.map((r) => /* @__PURE__ */ e(
     "span",
     {
-      title: op.charAt(0).toUpperCase() + op.slice(1),
+      title: r.charAt(0).toUpperCase() + r.slice(1),
       className: "rounded px-1.5 py-0.5 text-[10px] font-mono uppercase bg-blue-500/15 text-blue-400",
-      children: op[0]
+      children: r[0]
     },
-    op
+    r
   )) });
 }
-var STATE_COLOR = {
+const V = {
   connected: "bg-green-500",
   read_disabled: "bg-yellow-500",
   auth_failed: "bg-red-500",
   error: "bg-red-500",
   unknown: "bg-gray-400"
 };
-function StatusDot({ state, message }) {
-  const color = STATE_COLOR[state ?? "unknown"] ?? STATE_COLOR.unknown;
-  return /* @__PURE__ */ jsxs("span", { className: "group relative inline-flex items-center", children: [
-    /* @__PURE__ */ jsx("span", { className: "h-2 w-2 rounded-full " + color }),
-    /* @__PURE__ */ jsx("span", { className: "pointer-events-none absolute left-1/2 top-full z-10 mt-1 -translate-x-1/2 whitespace-nowrap rounded bg-black/80 px-2 py-1 text-[11px] text-white opacity-0 transition-opacity group-hover:opacity-100", children: message || state || "unknown" })
+function ce({ state: t, message: o }) {
+  const r = V[t ?? "unknown"] ?? V.unknown;
+  return /* @__PURE__ */ s("span", { className: "group relative inline-flex items-center", children: [
+    /* @__PURE__ */ e("span", { className: "h-2 w-2 rounded-full " + r }),
+    /* @__PURE__ */ e("span", { className: "pointer-events-none absolute left-1/2 top-full z-10 mt-1 -translate-x-1/2 whitespace-nowrap rounded bg-black/80 px-2 py-1 text-[11px] text-white opacity-0 transition-opacity group-hover:opacity-100", children: o || t || "unknown" })
   ] });
 }
-
-// src/features/instance-switcher/InstanceForm.tsx
-import { useState } from "react";
-import { Fragment, jsx as jsx2, jsxs as jsxs2 } from "react/jsx-runtime";
-var SECRET_MASK = "***************";
-var OPS = ["create", "read", "update", "delete"];
-function InstanceForm({ edit, onClose, onSaved }) {
-  const { post } = useSndApi();
-  const isEdit = !!edit;
-  const [form, setForm] = useState({
-    name: edit?.name ?? "",
-    url: edit?.url ?? "",
-    auth_kind: edit?.auth_kind ?? "client_credentials",
-    client_id: edit?.client_id ?? "",
+const R = "***************", ie = ["create", "read", "update", "delete"];
+function de({ edit: t, onClose: o, onSaved: r }) {
+  const { post: n } = D(), d = !!t, [u, b] = y({
+    name: (t == null ? void 0 : t.name) ?? "",
+    url: (t == null ? void 0 : t.url) ?? "",
+    auth_kind: (t == null ? void 0 : t.auth_kind) ?? "client_credentials",
+    client_id: (t == null ? void 0 : t.client_id) ?? "",
     // Show the mask for whichever secret the saved instance has, so a set secret
     // reads as "••••" rather than blank. Unchanged mask = keep existing on save.
-    client_secret: edit?.auth_kind !== "basic" ? edit?.secret_masked ?? "" : "",
+    client_secret: (t == null ? void 0 : t.auth_kind) !== "basic" ? (t == null ? void 0 : t.secret_masked) ?? "" : "",
     username: "",
-    password: edit?.auth_kind === "basic" ? edit?.secret_masked ?? "" : "",
+    password: (t == null ? void 0 : t.auth_kind) === "basic" ? (t == null ? void 0 : t.secret_masked) ?? "" : "",
     // Impersonator (browser-lane) credential — separate from the auth secret above.
-    tester_username: edit?.tester_username ?? "",
-    tester_password: edit?.tester_password_masked ?? "",
+    tester_username: (t == null ? void 0 : t.tester_username) ?? "",
+    tester_password: (t == null ? void 0 : t.tester_password_masked) ?? "",
     // Evidence folder for browser-lane test artifacts (videos + screenshots).
-    evidence_path: edit?.evidence_path ?? "",
+    evidence_path: (t == null ? void 0 : t.evidence_path) ?? "",
     // Privacy mode: blur PII in the live stream / video / screenshots.
-    privacy_mode: edit?.privacy_mode ?? false
-  });
-  const [tab, setTab] = useState("connection");
-  const [perms, setPerms] = useState(
-    edit?.permissions ?? { read: true, create: false, update: false, delete: false }
-  );
-  const [test, setTest] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
-  const [revealed, setRevealed] = useState({});
-  const payloadForm = () => {
-    const f = { ...form };
-    if (f.client_secret === SECRET_MASK) f.client_secret = "";
-    if (f.password === SECRET_MASK) f.password = "";
-    if (f.tester_password === SECRET_MASK) f.tester_password = "";
-    return f;
-  };
-  const testConn = async () => {
-    setBusy(true);
-    setTest(null);
-    const base = payloadForm();
-    const payload = isEdit && edit ? { ...base, id: edit.id } : base;
+    privacy_mode: (t == null ? void 0 : t.privacy_mode) ?? !1
+  }), [x, a] = y("connection"), [i, c] = y(
+    (t == null ? void 0 : t.permissions) ?? { read: !0, create: !1, update: !1, delete: !1 }
+  ), [f, m] = y(null), [h, g] = y(!1), v = (l, w) => b((_) => ({ ..._, [l]: w })), [S, p] = y({}), N = () => {
+    const l = { ...u };
+    return l.client_secret === R && (l.client_secret = ""), l.password === R && (l.password = ""), l.tester_password === R && (l.tester_password = ""), l;
+  }, L = async () => {
+    g(!0), m(null);
+    const l = N(), w = d && t ? { ...l, id: t.id } : l;
     try {
-      setTest(await post("/instances/test", payload));
-    } catch (e) {
-      setTest({ ok: false, message: String(e) });
+      m(await n("/instances/test", w));
+    } catch (_) {
+      m({ ok: !1, message: String(_) });
     } finally {
-      setBusy(false);
+      g(!1);
     }
-  };
-  const save = async () => {
-    setBusy(true);
+  }, A = async () => {
+    g(!0);
     try {
-      const f = payloadForm();
-      if (isEdit && edit) {
-        if (f.name.trim() && f.name !== edit.name) {
-          await post("/instances/rename", { id: edit.id, name: f.name.trim() });
-        }
-        await post("/instances/permissions", { id: edit.id, ...perms });
-        await post("/instances", { ...f, id: edit.id, permissions: perms });
-        if (f.tester_username !== (edit.tester_username ?? "") || f.tester_password) {
-          await post("/instances/tester-credential", {
-            id: edit.id,
-            tester_username: f.tester_username,
-            tester_password: f.tester_password
-          });
-        }
-        await post("/instances/evidence-path", {
-          id: edit.id,
-          evidence_path: f.evidence_path
-        });
-        await post("/instances/privacy-mode", {
-          id: edit.id,
-          enabled: f.privacy_mode
-        });
-      } else {
-        await post("/instances", { ...f, permissions: perms });
+      const l = N();
+      d && t ? (l.name.trim() && l.name !== t.name && await n("/instances/rename", { id: t.id, name: l.name.trim() }), await n("/instances/permissions", { id: t.id, ...i }), await n("/instances", { ...l, id: t.id, permissions: i }), (l.tester_username !== (t.tester_username ?? "") || l.tester_password) && await n("/instances/tester-credential", {
+        id: t.id,
+        tester_username: l.tester_username,
+        tester_password: l.tester_password
+      }), await n("/instances/evidence-path", {
+        id: t.id,
+        evidence_path: l.evidence_path
+      }), await n("/instances/privacy-mode", {
+        id: t.id,
+        enabled: l.privacy_mode
+      })) : await n("/instances", { ...l, permissions: i }), r(), o();
+    } catch (l) {
+      m({ ok: !1, message: "Save failed: " + String(l) });
+    } finally {
+      g(!1);
+    }
+  }, Q = async () => {
+    if (t) {
+      g(!0);
+      try {
+        await n("/instances/deactivate", {}), r(), o();
+      } catch (l) {
+        m({ ok: !1, message: "Deactivate failed: " + String(l) });
+      } finally {
+        g(!1);
       }
-      onSaved();
-      onClose();
-    } catch (e) {
-      setTest({ ok: false, message: "Save failed: " + String(e) });
-    } finally {
-      setBusy(false);
     }
-  };
-  const deactivate = async () => {
-    if (!edit) return;
-    setBusy(true);
-    try {
-      await post("/instances/deactivate", {});
-      onSaved();
-      onClose();
-    } catch (e) {
-      setTest({ ok: false, message: "Deactivate failed: " + String(e) });
-    } finally {
-      setBusy(false);
+  }, X = async () => {
+    if (t) {
+      g(!0);
+      try {
+        await n("/instances/active", { id: t.id }), r(), o();
+      } catch (l) {
+        m({ ok: !1, message: "Set active failed: " + String(l) });
+      } finally {
+        g(!1);
+      }
     }
-  };
-  const setActive = async () => {
-    if (!edit) return;
-    setBusy(true);
-    try {
-      await post("/instances/active", { id: edit.id });
-      onSaved();
-      onClose();
-    } catch (e) {
-      setTest({ ok: false, message: "Set active failed: " + String(e) });
-    } finally {
-      setBusy(false);
+  }, Y = async () => {
+    if (t) {
+      g(!0);
+      try {
+        await n("/instances/tester-credential/clear", { id: t.id }), b((l) => ({ ...l, tester_username: "", tester_password: "" })), m({ ok: !0, message: "Impersonator credential cleared." });
+      } catch (l) {
+        m({ ok: !1, message: "Clear failed: " + String(l) });
+      } finally {
+        g(!1);
+      }
     }
-  };
-  const clearTester = async () => {
-    if (!edit) return;
-    setBusy(true);
-    try {
-      await post("/instances/tester-credential/clear", { id: edit.id });
-      setForm((f) => ({ ...f, tester_username: "", tester_password: "" }));
-      setTest({ ok: true, message: "Impersonator credential cleared." });
-    } catch (e) {
-      setTest({ ok: false, message: "Clear failed: " + String(e) });
-    } finally {
-      setBusy(false);
+  }, Z = async () => {
+    if (t && confirm(`Delete instance "${t.name}"? Its stored secrets are removed too.`)) {
+      g(!0);
+      try {
+        await n("/instances/delete", { id: t.id }), r(), o();
+      } catch (l) {
+        m({ ok: !1, message: "Delete failed: " + String(l) });
+      } finally {
+        g(!1);
+      }
     }
-  };
-  const del = async () => {
-    if (!edit) return;
-    if (!confirm(`Delete instance "${edit.name}"? Its stored secrets are removed too.`)) return;
-    setBusy(true);
-    try {
-      await post("/instances/delete", { id: edit.id });
-      onSaved();
-      onClose();
-    } catch (e) {
-      setTest({ ok: false, message: "Delete failed: " + String(e) });
-    } finally {
-      setBusy(false);
-    }
-  };
-  const field = (k, label, type = "text", ro = false) => /* @__PURE__ */ jsxs2("label", { className: "block text-xs", children: [
-    /* @__PURE__ */ jsx2("span", { className: "text-muted", children: label }),
-    /* @__PURE__ */ jsx2(
+  }, E = (l, w, _ = "text", C = !1) => /* @__PURE__ */ s("label", { className: "block text-xs", children: [
+    /* @__PURE__ */ e("span", { className: "text-muted", children: w }),
+    /* @__PURE__ */ e(
       "input",
       {
-        type,
-        value: form[k],
-        readOnly: ro,
-        onChange: (e) => set(k, e.target.value),
-        className: "mt-0.5 w-full rounded border border-border bg-transparent px-2 py-1 " + (ro ? "opacity-60" : "")
+        type: _,
+        value: u[l],
+        readOnly: C,
+        onChange: (ee) => v(l, ee.target.value),
+        className: "mt-0.5 w-full rounded border border-border bg-transparent px-2 py-1 " + (C ? "opacity-60" : "")
       }
     )
-  ] });
-  const maskedField = (k, label) => {
-    const show = !!revealed[k];
-    return /* @__PURE__ */ jsxs2("label", { className: "block text-xs", children: [
-      /* @__PURE__ */ jsx2("span", { className: "text-muted", children: label }),
-      /* @__PURE__ */ jsxs2("div", { className: "relative mt-0.5", children: [
-        /* @__PURE__ */ jsx2(
+  ] }), U = (l, w) => {
+    const _ = !!S[l];
+    return /* @__PURE__ */ s("label", { className: "block text-xs", children: [
+      /* @__PURE__ */ e("span", { className: "text-muted", children: w }),
+      /* @__PURE__ */ s("div", { className: "relative mt-0.5", children: [
+        /* @__PURE__ */ e(
           "input",
           {
-            type: show ? "text" : "password",
-            value: form[k],
-            onChange: (e) => set(k, e.target.value),
+            type: _ ? "text" : "password",
+            value: u[l],
+            onChange: (C) => v(l, C.target.value),
             className: "w-full rounded border border-border bg-transparent px-2 py-1 pr-8"
           }
         ),
-        /* @__PURE__ */ jsx2(
+        /* @__PURE__ */ e(
           "button",
           {
             type: "button",
             tabIndex: -1,
-            onClick: () => setRevealed((r) => ({ ...r, [k]: !r[k] })),
-            title: show ? "Hide" : "Show",
+            onClick: () => p((C) => ({ ...C, [l]: !C[l] })),
+            title: _ ? "Hide" : "Show",
             className: "absolute inset-y-0 right-0 flex items-center px-2 text-muted hover:text-foreground",
-            children: show ? "\u{1F648}" : "\u{1F441}"
+            children: _ ? "🙈" : "👁"
           }
         )
       ] })
     ] });
   };
-  return /* @__PURE__ */ jsxs2("div", { className: "rounded-md border border-border p-3", children: [
-    /* @__PURE__ */ jsxs2("div", { className: "mb-2 flex items-center justify-between", children: [
-      /* @__PURE__ */ jsx2("span", { className: "text-xs font-semibold", children: isEdit ? `Edit ${edit.name}` : "Register instance" }),
-      isEdit && edit?.active && /* @__PURE__ */ jsx2(
+  return /* @__PURE__ */ s("div", { className: "rounded-md border border-border p-3", children: [
+    /* @__PURE__ */ s("div", { className: "mb-2 flex items-center justify-between", children: [
+      /* @__PURE__ */ e("span", { className: "text-xs font-semibold", children: d ? `Edit ${t.name}` : "Register instance" }),
+      d && (t == null ? void 0 : t.active) && /* @__PURE__ */ e(
         "button",
         {
           type: "button",
-          disabled: busy,
-          onClick: deactivate,
+          disabled: h,
+          onClick: Q,
           className: "rounded border border-border px-2 py-0.5 text-[11px] hover:bg-muted/20 disabled:opacity-50",
           children: "Deactivate"
         }
       ),
-      isEdit && !edit?.active && /* @__PURE__ */ jsx2(
+      d && !(t != null && t.active) && /* @__PURE__ */ e(
         "button",
         {
           type: "button",
-          disabled: busy,
-          onClick: setActive,
+          disabled: h,
+          onClick: X,
           className: "rounded border border-border px-2 py-0.5 text-[11px] hover:bg-muted/20 disabled:opacity-50",
           children: "Set active"
         }
       )
     ] }),
-    /* @__PURE__ */ jsxs2("div", { className: "mb-2 flex gap-1 border-b border-border", children: [
-      /* @__PURE__ */ jsx2(
+    /* @__PURE__ */ s("div", { className: "mb-2 flex gap-1 border-b border-border", children: [
+      /* @__PURE__ */ e(
         "button",
         {
           type: "button",
-          onClick: () => setTab("connection"),
-          className: "px-2 py-1 text-xs " + (tab === "connection" ? "border-b-2 border-blue-500 text-foreground" : "text-muted hover:text-foreground"),
+          onClick: () => a("connection"),
+          className: "px-2 py-1 text-xs " + (x === "connection" ? "border-b-2 border-blue-500 text-foreground" : "text-muted hover:text-foreground"),
           children: "Connection"
         }
       ),
-      /* @__PURE__ */ jsxs2(
+      /* @__PURE__ */ s(
         "button",
         {
           type: "button",
-          onClick: () => setTab("impersonator"),
-          className: "flex items-center gap-1 px-2 py-1 text-xs " + (tab === "impersonator" ? "border-b-2 border-blue-500 text-foreground" : "text-muted hover:text-foreground"),
+          onClick: () => a("impersonator"),
+          className: "flex items-center gap-1 px-2 py-1 text-xs " + (x === "impersonator" ? "border-b-2 border-blue-500 text-foreground" : "text-muted hover:text-foreground"),
           children: [
             "Impersonator",
-            (form.tester_password === SECRET_MASK || isEdit && edit?.tester_password_masked) && /* @__PURE__ */ jsx2("span", { className: "h-1.5 w-1.5 rounded-full bg-green-500", title: "Impersonator credential set" })
+            (u.tester_password === R || d && (t == null ? void 0 : t.tester_password_masked)) && /* @__PURE__ */ e("span", { className: "h-1.5 w-1.5 rounded-full bg-green-500", title: "Impersonator credential set" })
           ]
         }
       ),
-      /* @__PURE__ */ jsx2(
+      /* @__PURE__ */ e(
         "button",
         {
           type: "button",
-          onClick: () => setTab("settings"),
-          className: "px-2 py-1 text-xs " + (tab === "settings" ? "border-b-2 border-blue-500 text-foreground" : "text-muted hover:text-foreground"),
+          onClick: () => a("settings"),
+          className: "px-2 py-1 text-xs " + (x === "settings" ? "border-b-2 border-blue-500 text-foreground" : "text-muted hover:text-foreground"),
           children: "Settings"
         }
       )
     ] }),
-    tab === "connection" && /* @__PURE__ */ jsxs2("div", { className: "space-y-2", children: [
-      field("name", "Name (e.g. dev, prod)"),
-      field("url", "Instance URL (https://xxx.service-now.com)"),
-      /* @__PURE__ */ jsxs2("label", { className: "block text-xs", children: [
-        /* @__PURE__ */ jsx2("span", { className: "text-muted", children: "Auth" }),
-        /* @__PURE__ */ jsxs2(
+    x === "connection" && /* @__PURE__ */ s("div", { className: "space-y-2", children: [
+      E("name", "Name (e.g. dev, prod)"),
+      E("url", "Instance URL (https://xxx.service-now.com)"),
+      /* @__PURE__ */ s("label", { className: "block text-xs", children: [
+        /* @__PURE__ */ e("span", { className: "text-muted", children: "Auth" }),
+        /* @__PURE__ */ s(
           "select",
           {
-            value: form.auth_kind,
-            onChange: (e) => set("auth_kind", e.target.value),
+            value: u.auth_kind,
+            onChange: (l) => v("auth_kind", l.target.value),
             className: "mt-0.5 w-full rounded border border-border bg-transparent px-2 py-1",
             children: [
-              /* @__PURE__ */ jsx2("option", { value: "client_credentials", children: "OAuth 2.0 (Client Credentials)" }),
-              /* @__PURE__ */ jsx2("option", { value: "basic", children: "Basic Auth" })
+              /* @__PURE__ */ e("option", { value: "client_credentials", children: "OAuth 2.0 (Client Credentials)" }),
+              /* @__PURE__ */ e("option", { value: "basic", children: "Basic Auth" })
             ]
           }
         )
       ] }),
-      form.auth_kind === "client_credentials" ? /* @__PURE__ */ jsxs2(Fragment, { children: [
-        maskedField("client_id", "Client ID"),
-        field("client_secret", "Client secret", "password")
-      ] }) : /* @__PURE__ */ jsxs2(Fragment, { children: [
-        field("username", "Username"),
-        field("password", "Password", "password")
+      u.auth_kind === "client_credentials" ? /* @__PURE__ */ s(P, { children: [
+        U("client_id", "Client ID"),
+        E("client_secret", "Client secret", "password")
+      ] }) : /* @__PURE__ */ s(P, { children: [
+        E("username", "Username"),
+        E("password", "Password", "password")
       ] }),
-      /* @__PURE__ */ jsxs2("div", { className: "pt-1", children: [
-        /* @__PURE__ */ jsx2("span", { className: "text-xs text-muted", children: "Permissions" }),
-        /* @__PURE__ */ jsx2("div", { className: "mt-1 flex gap-3", children: OPS.map((op) => /* @__PURE__ */ jsxs2("label", { className: "flex items-center gap-1 text-xs", children: [
-          /* @__PURE__ */ jsx2(
+      /* @__PURE__ */ s("div", { className: "pt-1", children: [
+        /* @__PURE__ */ e("span", { className: "text-xs text-muted", children: "Permissions" }),
+        /* @__PURE__ */ e("div", { className: "mt-1 flex gap-3", children: ie.map((l) => /* @__PURE__ */ s("label", { className: "flex items-center gap-1 text-xs", children: [
+          /* @__PURE__ */ e(
             "input",
             {
               type: "checkbox",
-              checked: !!perms[op],
-              onChange: (e) => setPerms((p) => ({ ...p, [op]: e.target.checked }))
+              checked: !!i[l],
+              onChange: (w) => c((_) => ({ ..._, [l]: w.target.checked }))
             }
           ),
-          op
-        ] }, op)) })
+          l
+        ] }, l)) })
       ] })
     ] }),
-    tab === "impersonator" && /* @__PURE__ */ jsxs2("div", { className: "space-y-2", children: [
-      /* @__PURE__ */ jsxs2("p", { className: "text-[11px] text-muted", children: [
+    x === "impersonator" && /* @__PURE__ */ s("div", { className: "space-y-2", children: [
+      /* @__PURE__ */ s("p", { className: "text-[11px] text-muted", children: [
         "Browser-lane login the tester agent uses to Impersonate end users. Needs the",
-        /* @__PURE__ */ jsx2("span", { className: "font-medium", children: " impersonator" }),
+        /* @__PURE__ */ e("span", { className: "font-medium", children: " impersonator" }),
         " or ",
-        /* @__PURE__ */ jsx2("span", { className: "font-medium", children: "admin" }),
-        " role. High privilege; stored write-only. Optional \u2014 leave blank to use attach mode."
+        /* @__PURE__ */ e("span", { className: "font-medium", children: "admin" }),
+        " role. High privilege; stored write-only. Optional — leave blank to use attach mode."
       ] }),
-      maskedField("tester_username", "Impersonator username"),
-      field("tester_password", "Impersonator password", "password"),
-      isEdit && (form.tester_password === SECRET_MASK || edit?.tester_password_masked) && /* @__PURE__ */ jsx2(
+      U("tester_username", "Impersonator username"),
+      E("tester_password", "Impersonator password", "password"),
+      d && (u.tester_password === R || (t == null ? void 0 : t.tester_password_masked)) && /* @__PURE__ */ e(
         "button",
         {
           type: "button",
-          disabled: busy,
-          onClick: clearTester,
+          disabled: h,
+          onClick: Y,
           className: "rounded border border-red-500/40 px-2 py-1 text-[11px] text-red-500 hover:bg-red-500/10 disabled:opacity-50",
           children: "Clear impersonator credential"
         }
       )
     ] }),
-    tab === "settings" && /* @__PURE__ */ jsxs2("div", { className: "space-y-3", children: [
-      /* @__PURE__ */ jsx2("p", { className: "text-[11px] text-muted", children: "Configure where browser-lane test artifacts are saved." }),
-      /* @__PURE__ */ jsxs2("label", { className: "block text-xs", children: [
-        /* @__PURE__ */ jsx2("span", { className: "text-muted", children: "Session folder" }),
-        /* @__PURE__ */ jsx2(
+    x === "settings" && /* @__PURE__ */ s("div", { className: "space-y-3", children: [
+      /* @__PURE__ */ e("p", { className: "text-[11px] text-muted", children: "Configure where browser-lane test artifacts are saved." }),
+      /* @__PURE__ */ s("label", { className: "block text-xs", children: [
+        /* @__PURE__ */ e("span", { className: "text-muted", children: "Session folder" }),
+        /* @__PURE__ */ e(
           "input",
           {
             type: "text",
-            value: form.evidence_path,
-            onChange: (e) => set("evidence_path", e.target.value),
+            value: u.evidence_path,
+            onChange: (l) => v("evidence_path", l.target.value),
             placeholder: "~/Documents/ServiceNow/evidence  (blank = session temp)",
             className: "mt-0.5 w-full rounded border border-border bg-transparent px-2 py-1 font-mono text-[11px]"
           }
         ),
-        /* @__PURE__ */ jsxs2("span", { className: "mt-0.5 block text-[10px] text-muted", children: [
-          "Videos \u2192 ",
-          /* @__PURE__ */ jsx2("code", { children: "<folder>/sessions/video/" }),
-          " \xB7 Screenshots \u2192 ",
-          /* @__PURE__ */ jsx2("code", { children: "<folder>/sessions/screenshots/" })
+        /* @__PURE__ */ s("span", { className: "mt-0.5 block text-[10px] text-muted", children: [
+          "Videos → ",
+          /* @__PURE__ */ e("code", { children: "<folder>/sessions/video/" }),
+          " · Screenshots → ",
+          /* @__PURE__ */ e("code", { children: "<folder>/sessions/screenshots/" })
         ] })
       ] }),
-      /* @__PURE__ */ jsxs2("label", { className: "flex items-start gap-2 text-xs cursor-pointer", children: [
-        /* @__PURE__ */ jsx2(
+      /* @__PURE__ */ s("label", { className: "flex items-start gap-2 text-xs cursor-pointer", children: [
+        /* @__PURE__ */ e(
           "input",
           {
             type: "checkbox",
-            checked: !!form.privacy_mode,
-            onChange: (e) => setForm((f) => ({ ...f, privacy_mode: e.target.checked })),
+            checked: !!u.privacy_mode,
+            onChange: (l) => b((w) => ({ ...w, privacy_mode: l.target.checked })),
             className: "mt-0.5"
           }
         ),
-        /* @__PURE__ */ jsxs2("span", { children: [
-          /* @__PURE__ */ jsx2("span", { className: "text-foreground", children: "Privacy mode" }),
-          /* @__PURE__ */ jsx2("span", { className: "mt-0.5 block text-[10px] text-muted", children: "Blurs sensitive fields (passwords, SSN, phone, email, DOB, account/card numbers) in the live stream, video, and screenshots. Applied before first paint \u2014 no unblurred flash. Verification still reads true values from the DOM." })
+        /* @__PURE__ */ s("span", { children: [
+          /* @__PURE__ */ e("span", { className: "text-foreground", children: "Privacy mode" }),
+          /* @__PURE__ */ e("span", { className: "mt-0.5 block text-[10px] text-muted", children: "Blurs sensitive fields (passwords, SSN, phone, email, DOB, account/card numbers) in the live stream, video, and screenshots. Applied before first paint — no unblurred flash. Verification still reads true values from the DOM." })
         ] })
       ] })
     ] }),
-    /* @__PURE__ */ jsx2("div", { className: "mt-2 space-y-2", children: test && /* @__PURE__ */ jsxs2("div", { className: "rounded px-2 py-1 text-xs " + (test.ok ? "bg-green-500/15 text-green-500" : "bg-red-500/15 text-red-500"), children: [
-      test.ok ? "\u2713 " : "\u2715 ",
-      test.message
+    /* @__PURE__ */ e("div", { className: "mt-2 space-y-2", children: f && /* @__PURE__ */ s("div", { className: "rounded px-2 py-1 text-xs " + (f.ok ? "bg-green-500/15 text-green-500" : "bg-red-500/15 text-red-500"), children: [
+      f.ok ? "✓ " : "✕ ",
+      f.message
     ] }) }),
-    /* @__PURE__ */ jsxs2("div", { className: "mt-5 flex items-center justify-end gap-2 border-t border-border pt-3", children: [
-      isEdit && /* @__PURE__ */ jsx2(
+    /* @__PURE__ */ s("div", { className: "mt-5 flex items-center justify-end gap-2 border-t border-border pt-3", children: [
+      d && /* @__PURE__ */ e(
         "button",
         {
-          disabled: busy,
-          onClick: del,
+          disabled: h,
+          onClick: Z,
           className: "mr-auto rounded border border-red-500/40 px-3 py-1 text-xs text-red-500 hover:bg-red-500/10 disabled:opacity-50",
           children: "Delete"
         }
       ),
-      /* @__PURE__ */ jsx2(
+      /* @__PURE__ */ e(
         "button",
         {
-          disabled: busy,
-          onClick: onClose,
+          disabled: h,
+          onClick: o,
           className: "rounded border border-border px-3 py-1 text-xs hover:bg-muted/20 disabled:opacity-50",
           children: "Cancel"
         }
       ),
-      /* @__PURE__ */ jsx2(
+      /* @__PURE__ */ e(
         "button",
         {
-          disabled: busy || !form.url,
-          onClick: testConn,
+          disabled: h || !u.url,
+          onClick: L,
           className: "rounded border border-border px-3 py-1 text-xs hover:bg-muted/20 disabled:opacity-50",
-          children: form.auth_kind === "client_credentials" ? "Get token" : "Test connection"
+          children: u.auth_kind === "client_credentials" ? "Get token" : "Test connection"
         }
       ),
-      /* @__PURE__ */ jsx2(
+      /* @__PURE__ */ e(
         "button",
         {
-          disabled: busy || !form.name || !form.url,
-          onClick: save,
+          disabled: h || !u.name || !u.url,
+          onClick: A,
           className: "rounded bg-blue-600 px-3 py-1 text-xs text-white hover:bg-blue-500 disabled:opacity-50",
           children: "Save"
         }
@@ -451,271 +394,211 @@ function InstanceForm({ edit, onClose, onSaved }) {
     ] })
   ] });
 }
-
-// src/features/instance-switcher/InstanceSwitcher.tsx
-import { jsx as jsx3, jsxs as jsxs3 } from "react/jsx-runtime";
-function InstanceSwitcher({ onSwitch }) {
-  const { get } = useSndApi();
-  const [instances, setInstances] = useState2([]);
-  const [statuses, setStatuses] = useState2({});
-  const [form, setForm] = useState2(null);
-  const load = useCallback2(() => {
-    get("/instances").then((d) => setInstances(d.instances ?? [])).catch(() => setInstances([]));
-    get("/instances/status").then((d) => setStatuses(d && d.statuses ? d.statuses : d ?? {})).catch(() => setStatuses({}));
-  }, [get]);
-  useEffect(load, [load]);
-  return /* @__PURE__ */ jsx3(
+function me({ onSwitch: t }) {
+  const { get: o } = D(), [r, n] = y([]), [d, u] = y({}), [b, x] = y(null), a = $(() => {
+    o("/instances").then((i) => n(i.instances ?? [])).catch(() => n([])), o("/instances/status").then((i) => u(i && i.statuses ? i.statuses : i ?? {})).catch(() => u({}));
+  }, [o]);
+  return k(a, [a]), /* @__PURE__ */ e(
     "div",
     {
-      className: "flex flex-col " + (form ? "" : "h-full overflow-hidden"),
-      style: form ? void 0 : { maxHeight: "250px", height: "100%" },
-      children: /* @__PURE__ */ jsxs3(Card, { children: [
-        /* @__PURE__ */ jsxs3("div", { className: "flex items-center justify-between", children: [
-          /* @__PURE__ */ jsx3("div", { className: "flex items-center gap-2", children: /* @__PURE__ */ jsxs3(CardTitle, { children: [
+      className: "flex flex-col " + (b ? "" : "h-full overflow-hidden"),
+      style: b ? void 0 : { maxHeight: "250px", height: "100%" },
+      children: /* @__PURE__ */ s(F, { children: [
+        /* @__PURE__ */ s("div", { className: "flex items-center justify-between", children: [
+          /* @__PURE__ */ e("div", { className: "flex items-center gap-2", children: /* @__PURE__ */ s(M, { children: [
             "Instances ",
-            /* @__PURE__ */ jsx3(CountBadge, { count: instances.length })
+            /* @__PURE__ */ e(j, { count: r.length })
           ] }) }),
-          !form && /* @__PURE__ */ jsxs3("div", { className: "group relative", style: { marginTop: "-20px" }, children: [
-            /* @__PURE__ */ jsx3(
+          !b && /* @__PURE__ */ s("div", { className: "group relative", style: { marginTop: "-20px" }, children: [
+            /* @__PURE__ */ e(
               "button",
               {
-                onClick: () => setForm({}),
+                onClick: () => x({}),
                 "aria-label": "Register an instance",
                 className: "flex h-6 w-6 items-center justify-center rounded border border-border hover:bg-muted/20",
-                children: /* @__PURE__ */ jsx3(Plus, { size: 14 })
+                children: /* @__PURE__ */ e(se, { size: 14 })
               }
             ),
-            /* @__PURE__ */ jsx3("span", { className: "pointer-events-none absolute right-0 top-full mt-1 whitespace-nowrap rounded bg-black/80 px-2 py-1 text-[11px] text-white opacity-0 transition-opacity group-hover:opacity-100", children: "Register an instance" })
+            /* @__PURE__ */ e("span", { className: "pointer-events-none absolute right-0 top-full mt-1 whitespace-nowrap rounded bg-black/80 px-2 py-1 text-[11px] text-white opacity-0 transition-opacity group-hover:opacity-100", children: "Register an instance" })
           ] })
         ] }),
-        form ? /* @__PURE__ */ jsx3(
-          InstanceForm,
+        b ? /* @__PURE__ */ e(
+          de,
           {
-            edit: "id" in form ? form : null,
-            onClose: () => setForm(null),
+            edit: "id" in b ? b : null,
+            onClose: () => x(null),
             onSaved: () => {
-              load();
-              onSwitch?.();
+              a(), t == null || t();
             }
           }
-        ) : instances.length === 0 ? /* @__PURE__ */ jsx3("p", { className: "text-sm text-muted", children: "No instances registered yet." }) : /* @__PURE__ */ jsx3("ul", { className: "max-h-40 divide-y divide-border overflow-y-auto snd-scroll", children: instances.map((i) => /* @__PURE__ */ jsxs3("li", { className: "flex items-center justify-between py-2", children: [
-          /* @__PURE__ */ jsxs3(
-            "button",
-            {
-              onClick: () => setForm({ id: i.id, name: i.name, url: i.url, active: i.active, auth_kind: i.auth?.kind, client_id: i.auth?.client_id, secret_masked: i.secret_masked, tester_username: i.tester_username, tester_password_masked: i.tester_password_masked, permissions: i.permissions, evidence_path: i.evidence_path, privacy_mode: i.privacy_mode }),
-              className: "min-w-0 flex-1 text-left hover:opacity-80",
-              title: "Edit this instance",
-              children: [
-                /* @__PURE__ */ jsxs3("div", { className: "flex items-center gap-2", children: [
-                  /* @__PURE__ */ jsx3(StatusDot, { state: statuses[i.id]?.state, message: statuses[i.id]?.message }),
-                  /* @__PURE__ */ jsx3("span", { className: "font-medium", children: i.name }),
-                  i.active && /* @__PURE__ */ jsx3("span", { className: "rounded-full bg-blue-500/15 px-2 py-0.5 text-[10px] font-medium text-blue-400", children: "ACTIVE" })
-                ] }),
-                /* @__PURE__ */ jsx3("div", { className: "truncate text-xs text-muted", children: i.url })
-              ]
-            }
-          ),
-          /* @__PURE__ */ jsx3("div", { className: "flex items-center gap-3", children: /* @__PURE__ */ jsx3(PermBadges, { perms: i.permissions }) })
-        ] }, i.id)) })
+        ) : r.length === 0 ? /* @__PURE__ */ e("p", { className: "text-sm text-muted", children: "No instances registered yet." }) : /* @__PURE__ */ e("ul", { className: "max-h-40 divide-y divide-border overflow-y-auto snd-scroll", children: r.map((i) => {
+          var c, f;
+          return /* @__PURE__ */ s("li", { className: "flex items-center justify-between py-2", children: [
+            /* @__PURE__ */ s(
+              "button",
+              {
+                onClick: () => {
+                  var m, h;
+                  return x({ id: i.id, name: i.name, url: i.url, active: i.active, auth_kind: (m = i.auth) == null ? void 0 : m.kind, client_id: (h = i.auth) == null ? void 0 : h.client_id, secret_masked: i.secret_masked, tester_username: i.tester_username, tester_password_masked: i.tester_password_masked, permissions: i.permissions, evidence_path: i.evidence_path, privacy_mode: i.privacy_mode });
+                },
+                className: "min-w-0 flex-1 text-left hover:opacity-80",
+                title: "Edit this instance",
+                children: [
+                  /* @__PURE__ */ s("div", { className: "flex items-center gap-2", children: [
+                    /* @__PURE__ */ e(ce, { state: (c = d[i.id]) == null ? void 0 : c.state, message: (f = d[i.id]) == null ? void 0 : f.message }),
+                    /* @__PURE__ */ e("span", { className: "font-medium", children: i.name }),
+                    i.active && /* @__PURE__ */ e("span", { className: "rounded-full bg-blue-500/15 px-2 py-0.5 text-[10px] font-medium text-blue-400", children: "ACTIVE" })
+                  ] }),
+                  /* @__PURE__ */ e("div", { className: "truncate text-xs text-muted", children: i.url })
+                ]
+              }
+            ),
+            /* @__PURE__ */ e("div", { className: "flex items-center gap-3", children: /* @__PURE__ */ e(le, { perms: i.permissions }) })
+          ] }, i.id);
+        }) })
       ] })
     }
   );
 }
-
-// src/features/agents/AgentsCard.tsx
-import { Card as Card2, CardTitle as CardTitle2 } from "@kirocrew/app-sdk/ui";
-import { useAppApi as useAppApi2, useChatLauncher, useNavigate } from "@kirocrew/app-sdk";
-import { useCallback as useCallback3, useEffect as useEffect2, useState as useState3 } from "react";
-import { MessageSquare } from "lucide-react";
-import { jsx as jsx4, jsxs as jsxs4 } from "react/jsx-runtime";
-function AgentsCard() {
-  const { get } = useSndApi();
-  const api = useAppApi2();
-  const navigate = useNavigate();
-  const launcher = useChatLauncher();
-  const [agents, setAgents] = useState3([]);
-  useEffect2(() => {
-    get("/agents").then((d) => setAgents(d.agents ?? [])).catch(() => setAgents([]));
-  }, [get]);
-  const launch = useCallback3(
-    async (agent) => {
-      ;
+function ue() {
+  const { get: t } = D(), o = K(), r = re(), n = ae(), [d, u] = y([]);
+  k(() => {
+    t("/agents").then((x) => u(x.agents ?? [])).catch(() => u([]));
+  }, [t]);
+  const b = $(
+    async (x) => {
       window.__mc_chat_launch = {
-        agent,
+        agent: x,
         ts: Date.now()
       };
       try {
-        const slot = await api.post("/api/chat/slots", { agent });
-        const key = slot?.key ?? slot?.id;
-        if (key) {
-          navigate("/chat?slot=" + encodeURIComponent(key));
+        const a = await o.post("/api/chat/slots", { agent: x }), i = (a == null ? void 0 : a.key) ?? (a == null ? void 0 : a.id);
+        if (i) {
+          r("/chat?slot=" + encodeURIComponent(i));
           return;
         }
       } catch {
       }
-      launcher.openChat({ agent });
+      n.openChat({ agent: x });
     },
-    [api, navigate, launcher]
+    [o, r, n]
   );
-  return /* @__PURE__ */ jsx4("div", { className: "flex h-full flex-col overflow-hidden", style: { maxHeight: "250px", height: "100%" }, children: /* @__PURE__ */ jsxs4(Card2, { children: [
-    /* @__PURE__ */ jsx4("div", { className: "flex items-center gap-2", children: /* @__PURE__ */ jsxs4(CardTitle2, { children: [
+  return /* @__PURE__ */ e("div", { className: "flex h-full flex-col overflow-hidden", style: { maxHeight: "250px", height: "100%" }, children: /* @__PURE__ */ s(F, { children: [
+    /* @__PURE__ */ e("div", { className: "flex items-center gap-2", children: /* @__PURE__ */ s(M, { children: [
       "Agents ",
-      /* @__PURE__ */ jsx4(CountBadge, { count: agents.length })
+      /* @__PURE__ */ e(j, { count: d.length })
     ] }) }),
-    agents.length === 0 ? /* @__PURE__ */ jsx4("p", { className: "text-sm text-muted", children: "No agents bundled with this app." }) : /* @__PURE__ */ jsx4("ul", { className: "max-h-40 space-y-2 overflow-y-auto snd-scroll", children: agents.map((a) => /* @__PURE__ */ jsxs4(
+    d.length === 0 ? /* @__PURE__ */ e("p", { className: "text-sm text-muted", children: "No agents bundled with this app." }) : /* @__PURE__ */ e("ul", { className: "max-h-40 space-y-2 overflow-y-auto snd-scroll", children: d.map((x) => /* @__PURE__ */ s(
       "li",
       {
         className: "flex items-center gap-3 rounded-md border border-border/50 px-3 py-2",
         children: [
-          /* @__PURE__ */ jsx4("div", { className: "min-w-0 flex-1", children: /* @__PURE__ */ jsxs4("div", { className: "flex items-center gap-2", children: [
-            /* @__PURE__ */ jsx4("span", { className: "font-mono text-sm", children: a.name }),
-            /* @__PURE__ */ jsx4(CapabilityTag, { capability: a.capability })
+          /* @__PURE__ */ e("div", { className: "min-w-0 flex-1", children: /* @__PURE__ */ s("div", { className: "flex items-center gap-2", children: [
+            /* @__PURE__ */ e("span", { className: "font-mono text-sm", children: x.name }),
+            /* @__PURE__ */ e(pe, { capability: x.capability })
           ] }) }),
-          /* @__PURE__ */ jsx4(
+          /* @__PURE__ */ e(
             "button",
             {
               type: "button",
-              title: `Start a chat with ${a.name}`,
-              "aria-label": `Start a chat with ${a.name}`,
-              onClick: () => launch(a.name),
+              title: `Start a chat with ${x.name}`,
+              "aria-label": `Start a chat with ${x.name}`,
+              onClick: () => b(x.name),
               className: "inline-flex shrink-0 items-center justify-center rounded-md border border-border p-1.5 text-muted transition-colors hover:bg-muted/20 hover:text-foreground",
-              children: /* @__PURE__ */ jsx4(MessageSquare, { className: "h-4 w-4" })
+              children: /* @__PURE__ */ e(ne, { className: "h-4 w-4" })
             }
           )
         ]
       },
-      a.name
+      x.name
     )) })
   ] }) });
 }
-function CapabilityTag({ capability }) {
-  const write = capability === "write-capable";
-  return /* @__PURE__ */ jsx4(
+function pe({ capability: t }) {
+  const o = t === "write-capable";
+  return /* @__PURE__ */ e(
     "span",
     {
-      className: "rounded px-1.5 py-0.5 text-[10px] font-medium uppercase " + (write ? "bg-blue-500/15 text-blue-400" : "bg-muted/30 text-muted"),
-      children: write ? "write" : "read-only"
+      className: "rounded px-1.5 py-0.5 text-[10px] font-medium uppercase " + (o ? "bg-blue-500/15 text-blue-400" : "bg-muted/30 text-muted"),
+      children: o ? "write" : "read-only"
     }
   );
 }
-
-// src/features/browser-sessions/SessionsCard.tsx
-import { useEffect as useEffect4, useRef as useRef2, useState as useState4 } from "react";
-import { Card as Card3, CardTitle as CardTitle3 } from "@kirocrew/app-sdk/ui";
-
-// src/features/browser-sessions/BrowserStream.tsx
-import { useEffect as useEffect3, useRef, useCallback as useCallback4 } from "react";
-import { jsx as jsx5, jsxs as jsxs5 } from "react/jsx-runtime";
-var W = 1920;
-var H = 1080;
-var SCALE = 0.75;
-function BrowserStream({ sessionId }) {
-  const frameRef = useRef(null);
-  const cursorRef = useRef(null);
-  const wsRef = useRef(null);
-  const retryRef = useRef(0);
-  const cursorState = useRef({ x: 0, y: 0, opacity: 0, animFrame: null });
-  const drawCursor = useCallback4((x, y) => {
-    const canvas = cursorRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const cs = cursorState.current;
-    cs.x = x;
-    cs.y = y;
-    cs.opacity = 1;
-    if (cs.animFrame !== null) cancelAnimationFrame(cs.animFrame);
-    const fade = () => {
-      cs.opacity = Math.max(0, cs.opacity - 0.04);
-      ctx.clearRect(0, 0, W, H);
-      if (cs.opacity > 0) {
-        ctx.save();
-        ctx.globalAlpha = cs.opacity;
-        ctx.beginPath();
-        ctx.arc(cs.x, cs.y, 14, 0, Math.PI * 2);
-        ctx.strokeStyle = "#3b82f6";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(cs.x, cs.y, 6, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(59,130,246,0.7)";
-        ctx.fill();
-        ctx.restore();
-        cs.animFrame = requestAnimationFrame(fade);
-      } else {
-        cs.animFrame = null;
-        ctx.clearRect(0, 0, W, H);
-      }
+const O = 1920, T = 1080, he = 0.75;
+function J({ sessionId: t }) {
+  const o = I(null), r = I(null), n = I(null), d = I(0), u = I(!1), b = I({ x: 0, y: 0, opacity: 0, animFrame: null }), x = $((c, f) => {
+    const m = r.current;
+    if (!m) return;
+    const h = m.getContext("2d");
+    if (!h) return;
+    const g = b.current;
+    g.x = c, g.y = f, g.opacity = 1, g.animFrame !== null && cancelAnimationFrame(g.animFrame);
+    const v = () => {
+      g.opacity = Math.max(0, g.opacity - 0.04), h.clearRect(0, 0, O, T), g.opacity > 0 ? (h.save(), h.globalAlpha = g.opacity, h.beginPath(), h.arc(g.x, g.y, 14, 0, Math.PI * 2), h.strokeStyle = "#3b82f6", h.lineWidth = 2, h.stroke(), h.beginPath(), h.arc(g.x, g.y, 6, 0, Math.PI * 2), h.fillStyle = "rgba(59,130,246,0.7)", h.fill(), h.restore(), g.animFrame = requestAnimationFrame(v)) : (g.animFrame = null, h.clearRect(0, 0, O, T));
     };
-    cs.animFrame = requestAnimationFrame(fade);
-  }, []);
-  const connect = useCallback4(() => {
-    if (wsRef.current?.readyState === WebSocket.OPEN) return;
-    const ws = new WebSocket(
-      `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/apps/servicenow/browser/sessions/${sessionId}/stream`
+    g.animFrame = requestAnimationFrame(v);
+  }, []), a = $(() => {
+    var m;
+    if (u.current) return;
+    const c = (m = n.current) == null ? void 0 : m.readyState;
+    if (c === WebSocket.OPEN || c === WebSocket.CONNECTING) return;
+    const f = new WebSocket(
+      `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/apps/servicenow/browser/sessions/${t}/stream`
     );
-    wsRef.current = ws;
-    ws.onopen = () => {
-      retryRef.current = 0;
-    };
-    ws.onmessage = (e) => {
+    n.current = f, f.onopen = () => {
+      d.current = 0;
+    }, f.onmessage = (h) => {
+      var g;
       try {
-        const msg = JSON.parse(e.data);
-        if (msg.type === "frame") {
-          const img = new Image();
-          img.onload = () => {
-            const canvas = frameRef.current;
-            if (!canvas) return;
-            const ctx = canvas.getContext("2d");
-            ctx?.drawImage(img, 0, 0);
-          };
-          img.src = `data:image/jpeg;base64,${msg.data}`;
-        } else if (msg.type === "cursor") {
-          drawCursor(msg.x, msg.y);
-        }
-      } catch (_) {
+        const v = JSON.parse(h.data);
+        if (v.type === "frame") {
+          const S = new Image();
+          S.onload = () => {
+            const p = o.current;
+            if (!p) return;
+            const N = p.getContext("2d");
+            N == null || N.drawImage(S, 0, 0);
+          }, S.src = `data:image/jpeg;base64,${v.data}`;
+        } else v.type === "cursor" ? x(v.x, v.y) : v.type === "end" && (u.current = !0, (g = n.current) == null || g.close());
+      } catch {
       }
-    };
-    ws.onclose = () => {
-      if (retryRef.current < 3) {
-        retryRef.current++;
-        setTimeout(connect, 1e3);
+    }, f.onclose = (h) => {
+      if (u.current || h && h.code === 4e3) {
+        u.current = !0;
+        return;
       }
-    };
-    ws.onerror = () => ws.close();
-  }, [sessionId, drawCursor]);
-  useEffect3(() => {
-    connect();
-    return () => {
-      wsRef.current?.close();
-      const cs = cursorState.current;
-      if (cs.animFrame !== null) cancelAnimationFrame(cs.animFrame);
-    };
-  }, [connect]);
-  const displayW = Math.floor(W * SCALE);
-  const displayH = Math.floor(H * SCALE);
-  return /* @__PURE__ */ jsxs5("div", { style: {
+      d.current < 3 && (d.current++, setTimeout(a, 1e3));
+    }, f.onerror = () => f.close();
+  }, [t, x]);
+  k(() => (u.current = !1, a(), () => {
+    var f;
+    u.current = !0, (f = n.current) == null || f.close();
+    const c = b.current;
+    c.animFrame !== null && cancelAnimationFrame(c.animFrame);
+  }), [a]);
+  const i = Math.floor(O * he);
+  return /* @__PURE__ */ s("div", { style: {
     position: "relative",
     width: "100%",
-    maxWidth: displayW,
-    aspectRatio: `${W} / ${H}`,
+    maxWidth: i,
+    aspectRatio: `${O} / ${T}`,
     margin: "0 auto"
   }, children: [
-    /* @__PURE__ */ jsx5(
+    /* @__PURE__ */ e(
       "canvas",
       {
-        ref: frameRef,
-        width: W,
-        height: H,
+        ref: o,
+        width: O,
+        height: T,
         style: { width: "100%", height: "100%", display: "block", background: "#111" }
       }
     ),
-    /* @__PURE__ */ jsx5(
+    /* @__PURE__ */ e(
       "canvas",
       {
-        ref: cursorRef,
-        width: W,
-        height: H,
+        ref: r,
+        width: O,
+        height: T,
         style: {
           position: "absolute",
           top: 0,
@@ -726,7 +609,7 @@ function BrowserStream({ sessionId }) {
         }
       }
     ),
-    /* @__PURE__ */ jsxs5("div", { style: {
+    /* @__PURE__ */ s("div", { style: {
       position: "absolute",
       bottom: 4,
       right: 6,
@@ -734,540 +617,459 @@ function BrowserStream({ sessionId }) {
       color: "rgba(255,255,255,0.4)",
       fontFamily: "monospace"
     }, children: [
-      sessionId.slice(0, 8),
-      " \xB7 live"
+      t.slice(0, 8),
+      " · live"
     ] })
   ] });
 }
-
-// src/features/browser-sessions/SessionsCard.tsx
-import { jsx as jsx6, jsxs as jsxs6 } from "react/jsx-runtime";
-function elapsed(created_at) {
-  const start = new Date(created_at).getTime();
-  const secs = Math.floor((Date.now() - start) / 1e3);
-  if (secs < 60) return `${secs}s`;
-  if (secs < 3600) return `${Math.floor(secs / 60)}m ${secs % 60}s`;
-  return `${Math.floor(secs / 3600)}h ${Math.floor(secs % 3600 / 60)}m`;
+function be(t) {
+  const o = new Date(t).getTime(), r = Math.floor((Date.now() - o) / 1e3);
+  return r < 60 ? `${r}s` : r < 3600 ? `${Math.floor(r / 60)}m ${r % 60}s` : `${Math.floor(r / 3600)}h ${Math.floor(r % 3600 / 60)}m`;
 }
-function StatusDot2({ status }) {
-  const color = status === "active" ? "bg-green-500" : status === "idle" ? "bg-yellow-500" : "bg-gray-400";
-  return /* @__PURE__ */ jsx6("span", { className: `inline-block w-2 h-2 rounded-full ${color} mr-1`, title: status });
+function xe({ status: t }) {
+  return /* @__PURE__ */ e("span", { className: `inline-block w-2 h-2 rounded-full ${t === "active" ? "bg-green-500" : t === "idle" ? "bg-yellow-500" : "bg-gray-400"} mr-1`, title: t });
 }
-function SessionsCard() {
-  const { get, post } = useSndApi();
-  const [sessions, setSessions] = useState4([]);
-  const [openSid, setOpenSid] = useState4(null);
-  const [stopping, setStopping] = useState4(/* @__PURE__ */ new Set());
-  const timerRef = useRef2(null);
-  const [tick, setTick] = useState4(0);
-  useEffect4(() => {
-    const fetchSessions = () => {
-      get("/browser/sessions").then((d) => {
-        const updated = d?.sessions ?? [];
-        setSessions(updated);
-        setOpenSid((prev) => prev && updated.some((s) => s.session_id === prev) ? prev : null);
-      }).catch(() => setSessions([]));
+function fe() {
+  const { get: t } = D(), [o, r] = y([]), [n, d] = y(null), [u, b] = y(/* @__PURE__ */ new Set());
+  I(null);
+  const [x, a] = y(0);
+  k(() => {
+    const c = () => {
+      t("/browser/sessions").then((m) => {
+        const h = (m == null ? void 0 : m.sessions) ?? [];
+        r(h), d((g) => g && h.some((v) => v.session_id === g) ? g : null);
+      }).catch(() => r([]));
     };
-    fetchSessions();
-    const poll = setInterval(fetchSessions, 5e3);
-    return () => clearInterval(poll);
+    c();
+    const f = setInterval(c, 5e3);
+    return () => clearInterval(f);
+  }, []), k(() => {
+    const c = setInterval(() => a((f) => f + 1), 1e3);
+    return () => clearInterval(c);
   }, []);
-  useEffect4(() => {
-    const t = setInterval(() => setTick((n) => n + 1), 1e3);
-    return () => clearInterval(t);
-  }, []);
-  const stopSession = async (sid) => {
-    setStopping((prev) => new Set(prev).add(sid));
+  const i = async (c) => {
+    b((f) => new Set(f).add(c));
     try {
-      await fetch(`/api/apps/servicenow/browser/sessions/${sid}`, { method: "DELETE" });
-      setSessions((prev) => prev.filter((s) => s.session_id !== sid));
-      if (openSid === sid) setOpenSid(null);
-    } catch (_) {
+      await fetch(`/api/apps/servicenow/browser/sessions/${c}`, { method: "DELETE" }), r((f) => f.filter((m) => m.session_id !== c)), n === c && d(null);
+    } catch {
     }
-    setStopping((prev) => {
-      const n = new Set(prev);
-      n.delete(sid);
-      return n;
+    b((f) => {
+      const m = new Set(f);
+      return m.delete(c), m;
     });
   };
-  return /* @__PURE__ */ jsxs6(Card3, { children: [
-    /* @__PURE__ */ jsx6("div", { className: "flex items-center justify-between mb-2", children: /* @__PURE__ */ jsxs6(CardTitle3, { children: [
+  return /* @__PURE__ */ s(F, { children: [
+    /* @__PURE__ */ e("div", { className: "flex items-center justify-between mb-2", children: /* @__PURE__ */ s(M, { children: [
       "Active Sessions",
-      sessions.length > 0 && /* @__PURE__ */ jsx6(CountBadge, { count: sessions.length })
+      o.length > 0 && /* @__PURE__ */ e(j, { count: o.length })
     ] }) }),
-    sessions.length === 0 ? /* @__PURE__ */ jsx6("p", { className: "text-xs text-muted py-2", children: "No active browser sessions" }) : /* @__PURE__ */ jsxs6("div", { className: openSid ? "flex flex-col gap-2" : "flex flex-col gap-2 max-h-40 overflow-y-auto snd-scroll", children: [
-      openSid && /* @__PURE__ */ jsx6(
+    o.length === 0 ? /* @__PURE__ */ e("p", { className: "text-xs text-muted py-2", children: "No active browser sessions" }) : /* @__PURE__ */ s("div", { className: n ? "flex flex-col gap-2" : "flex flex-col gap-2 max-h-40 overflow-y-auto snd-scroll", children: [
+      n && /* @__PURE__ */ e(
         "button",
         {
-          onClick: () => setOpenSid(null),
+          onClick: () => d(null),
           className: "self-start mb-1 px-2 py-0.5 rounded text-xs bg-muted/20 hover:bg-muted/40 transition-colors",
-          children: "\u2190 Back to all sessions"
+          children: "← Back to all sessions"
         }
       ),
-      (openSid ? sessions.filter((s) => s.session_id === openSid) : sessions).map((s) => /* @__PURE__ */ jsxs6("div", { className: "border border-border rounded-md overflow-hidden", children: [
-        /* @__PURE__ */ jsxs6("div", { className: "flex items-center gap-2 px-3 py-2 text-xs", children: [
-          /* @__PURE__ */ jsx6(StatusDot2, { status: s.status }),
-          /* @__PURE__ */ jsx6("span", { className: "font-mono text-muted", title: s.session_id, children: s.session_id.slice(0, 8) }),
-          /* @__PURE__ */ jsx6("span", { className: "text-muted", children: "\xB7" }),
-          /* @__PURE__ */ jsx6("span", { className: "text-muted", children: s.agent }),
-          /* @__PURE__ */ jsx6("span", { className: "flex-1 truncate text-muted max-w-xs", title: s.current_url, children: s.current_url || "\u2014" }),
-          /* @__PURE__ */ jsx6("span", { className: "text-muted tabular-nums", children: elapsed(s.created_at) }),
-          /* @__PURE__ */ jsxs6("div", { className: "ml-auto flex items-center gap-1", children: [
-            /* @__PURE__ */ jsx6(
+      (n ? o.filter((c) => c.session_id === n) : o).map((c) => /* @__PURE__ */ s("div", { className: "border border-border rounded-md overflow-hidden", children: [
+        /* @__PURE__ */ s("div", { className: "flex items-center gap-2 px-3 py-2 text-xs", children: [
+          /* @__PURE__ */ e(xe, { status: c.status }),
+          /* @__PURE__ */ e("span", { className: "font-mono text-muted", title: c.session_id, children: c.session_id.slice(0, 8) }),
+          /* @__PURE__ */ e("span", { className: "text-muted", children: "·" }),
+          /* @__PURE__ */ e("span", { className: "text-muted", children: c.agent }),
+          /* @__PURE__ */ e("span", { className: "flex-1 truncate text-muted max-w-xs", title: c.current_url, children: c.current_url || "—" }),
+          /* @__PURE__ */ e("span", { className: "text-muted tabular-nums", children: be(c.created_at) }),
+          /* @__PURE__ */ s("div", { className: "ml-auto flex items-center gap-1", children: [
+            /* @__PURE__ */ e(
               "button",
               {
-                onClick: (e) => {
-                  e.stopPropagation();
-                  e.preventDefault();
-                  window.open("/api/apps/servicenow/session-view?id=" + s.session_id, "_blank", "noopener,noreferrer");
+                onClick: (f) => {
+                  f.stopPropagation(), f.preventDefault(), window.open("/api/apps/servicenow/session-view?id=" + c.session_id, "_blank", "noopener,noreferrer");
                 },
                 className: "px-2 py-0.5 rounded text-xs bg-muted/20 hover:bg-muted/40 transition-colors",
                 title: "Open live stream in a new tab",
-                children: "\u2197"
+                children: "↗"
               }
             ),
-            /* @__PURE__ */ jsx6(
+            /* @__PURE__ */ e(
               "button",
               {
-                onClick: () => setOpenSid(openSid === s.session_id ? null : s.session_id),
-                className: `px-2 py-0.5 rounded text-xs transition-colors ${openSid === s.session_id ? "bg-blue-500/20 text-blue-400" : "bg-muted/20 hover:bg-muted/40"}`,
-                title: openSid === s.session_id ? "Collapse stream" : "View live stream",
-                children: openSid === s.session_id ? "\u25BE Hide" : "\u25B8 View"
+                onClick: () => d(n === c.session_id ? null : c.session_id),
+                className: `px-2 py-0.5 rounded text-xs transition-colors ${n === c.session_id ? "bg-blue-500/20 text-blue-400" : "bg-muted/20 hover:bg-muted/40"}`,
+                title: n === c.session_id ? "Collapse stream" : "View live stream",
+                children: n === c.session_id ? "▾ Hide" : "▸ View"
               }
             ),
-            /* @__PURE__ */ jsx6(
+            /* @__PURE__ */ e(
               "button",
               {
-                onClick: () => stopSession(s.session_id),
-                disabled: stopping.has(s.session_id),
+                onClick: () => i(c.session_id),
+                disabled: u.has(c.session_id),
                 className: "px-2 py-0.5 rounded text-xs bg-red-500/15 text-red-400 hover:bg-red-500/25 disabled:opacity-40 transition-colors",
                 title: "Stop this browser session",
-                children: "\u25A0 Stop"
+                children: "■ Stop"
               }
             )
           ] })
         ] }),
-        openSid === s.session_id && /* @__PURE__ */ jsx6("div", { className: "border-t border-border bg-black flex justify-center py-2", children: /* @__PURE__ */ jsx6(BrowserStream, { sessionId: s.session_id }) })
-      ] }, s.session_id))
+        n === c.session_id && /* @__PURE__ */ e("div", { className: "border-t border-border bg-black flex justify-center py-2", children: /* @__PURE__ */ e(J, { sessionId: c.session_id }) })
+      ] }, c.session_id))
     ] })
   ] });
 }
-
-// src/features/browser-sessions/SavedSessionsCard.tsx
-import { useEffect as useEffect5, useState as useState5 } from "react";
-import { Card as Card4, CardTitle as CardTitle4 } from "@kirocrew/app-sdk/ui";
-import { jsx as jsx7, jsxs as jsxs7 } from "react/jsx-runtime";
-function duration(created_at, closed_at) {
-  const ms = new Date(closed_at).getTime() - new Date(created_at).getTime();
-  const secs = Math.floor(ms / 1e3);
-  if (secs < 60) return `${secs}s`;
-  if (secs < 3600) return `${Math.floor(secs / 60)}m ${secs % 60}s`;
-  return `${Math.floor(secs / 3600)}h ${Math.floor(secs % 3600 / 60)}m`;
+function ge(t, o) {
+  const r = new Date(o).getTime() - new Date(t).getTime(), n = Math.floor(r / 1e3);
+  return n < 60 ? `${n}s` : n < 3600 ? `${Math.floor(n / 60)}m ${n % 60}s` : `${Math.floor(n / 3600)}h ${Math.floor(n % 3600 / 60)}m`;
 }
-function formatDate(iso) {
-  const d = new Date(iso);
-  return d.toLocaleDateString() + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+function ye(t) {
+  const o = new Date(t);
+  return o.toLocaleDateString() + " " + o.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
-function mediaUrl(path) {
-  return `/api/apps/servicenow/browser/sessions/media?path=${encodeURIComponent(path)}`;
+function W(t) {
+  return `/api/apps/servicenow/browser/sessions/media?path=${encodeURIComponent(t)}`;
 }
-function ScreenshotGallery({ dir }) {
-  const { get } = useSndApi();
-  const [paths, setPaths] = useState5([]);
-  const [selected, setSelected] = useState5(null);
-  useEffect5(() => {
-    get(`/browser/sessions/screenshots?dir=${encodeURIComponent(dir)}`).then((d) => setPaths(d?.files ?? [])).catch(() => setPaths([]));
-  }, [dir]);
-  if (paths.length === 0) {
-    return /* @__PURE__ */ jsx7("p", { className: "text-xs text-muted p-2", children: "No screenshots found in this session folder." });
-  }
-  return /* @__PURE__ */ jsxs7("div", { className: "p-2", children: [
-    selected && /* @__PURE__ */ jsx7("div", { className: "mb-2", children: /* @__PURE__ */ jsx7(
+function ve({ dir: t }) {
+  const { get: o } = D(), [r, n] = y([]), [d, u] = y(null);
+  return k(() => {
+    o(`/browser/sessions/screenshots?dir=${encodeURIComponent(t)}`).then((b) => n((b == null ? void 0 : b.files) ?? [])).catch(() => n([]));
+  }, [t]), r.length === 0 ? /* @__PURE__ */ e("p", { className: "text-xs text-muted p-2", children: "No screenshots found in this session folder." }) : /* @__PURE__ */ s("div", { className: "p-2", children: [
+    d && /* @__PURE__ */ e("div", { className: "mb-2", children: /* @__PURE__ */ e(
       "img",
       {
-        src: mediaUrl(selected),
+        src: W(d),
         alt: "screenshot",
         className: "max-w-full rounded border border-border",
         style: { maxHeight: 400 }
       }
     ) }),
-    /* @__PURE__ */ jsx7("div", { className: "flex flex-wrap gap-1", children: paths.map((p) => /* @__PURE__ */ jsx7(
+    /* @__PURE__ */ e("div", { className: "flex flex-wrap gap-1", children: r.map((b) => /* @__PURE__ */ e(
       "img",
       {
-        src: mediaUrl(p),
+        src: W(b),
         alt: "thumb",
-        onClick: () => setSelected(p === selected ? null : p),
-        className: `h-16 w-24 object-cover rounded border cursor-pointer transition-opacity ${p === selected ? "border-blue-500 opacity-100" : "border-border opacity-70 hover:opacity-100"}`
+        onClick: () => u(b === d ? null : b),
+        className: `h-16 w-24 object-cover rounded border cursor-pointer transition-opacity ${b === d ? "border-blue-500 opacity-100" : "border-border opacity-70 hover:opacity-100"}`
       },
-      p
+      b
     )) })
   ] });
 }
-function SavedSessionsCard() {
-  const { get } = useSndApi();
-  const [sessions, setSessions] = useState5([]);
-  const [openSid, setOpenSid] = useState5(null);
-  const [openMode, setOpenMode] = useState5(null);
-  useEffect5(() => {
-    get("/browser/sessions/history").then((d) => setSessions(d?.sessions ?? [])).catch(() => setSessions([]));
+function Ne() {
+  const { get: t } = D(), [o, r] = y([]), [n, d] = y(null), [u, b] = y(null);
+  k(() => {
+    t("/browser/sessions/history").then((a) => r((a == null ? void 0 : a.sessions) ?? [])).catch(() => r([]));
   }, []);
-  const toggle = (sid, mode) => {
-    if (openSid === sid && openMode === mode) {
-      setOpenSid(null);
-      setOpenMode(null);
-    } else {
-      setOpenSid(sid);
-      setOpenMode(mode);
-    }
+  const x = (a, i) => {
+    n === a && u === i ? (d(null), b(null)) : (d(a), b(i));
   };
-  return /* @__PURE__ */ jsxs7(Card4, { children: [
-    /* @__PURE__ */ jsx7("div", { className: "flex items-center justify-between mb-2", children: /* @__PURE__ */ jsxs7(CardTitle4, { children: [
+  return /* @__PURE__ */ s(F, { children: [
+    /* @__PURE__ */ e("div", { className: "flex items-center justify-between mb-2", children: /* @__PURE__ */ s(M, { children: [
       "Saved Sessions",
-      sessions.length > 0 && /* @__PURE__ */ jsx7(CountBadge, { count: sessions.length })
+      o.length > 0 && /* @__PURE__ */ e(j, { count: o.length })
     ] }) }),
-    sessions.length === 0 ? /* @__PURE__ */ jsx7("p", { className: "text-xs text-muted py-2", children: "No saved browser sessions yet" }) : /* @__PURE__ */ jsxs7("div", { className: openSid ? "flex flex-col gap-1" : "flex flex-col gap-1 max-h-80 overflow-y-auto snd-scroll", children: [
-      openSid && /* @__PURE__ */ jsx7(
+    o.length === 0 ? /* @__PURE__ */ e("p", { className: "text-xs text-muted py-2", children: "No saved browser sessions yet" }) : /* @__PURE__ */ s("div", { className: n ? "flex flex-col gap-1" : "flex flex-col gap-1 max-h-80 overflow-y-auto snd-scroll", children: [
+      n && /* @__PURE__ */ e(
         "button",
         {
           onClick: () => {
-            setOpenSid(null);
-            setOpenMode(null);
+            d(null), b(null);
           },
           className: "self-start mb-1 px-2 py-0.5 rounded text-xs bg-muted/20 hover:bg-muted/40 transition-colors",
-          children: "\u2190 Back to all sessions"
+          children: "← Back to all sessions"
         }
       ),
-      (openSid ? sessions.filter((s) => s.session_id === openSid) : sessions).map((s) => /* @__PURE__ */ jsxs7("div", { className: "rounded border border-border/40 overflow-hidden", children: [
-        /* @__PURE__ */ jsxs7("div", { className: "flex items-center gap-2 px-2 py-1.5 text-xs", children: [
-          /* @__PURE__ */ jsx7("span", { className: "font-mono text-muted", title: s.session_id, children: s.session_id.slice(0, 8) }),
-          /* @__PURE__ */ jsx7("span", { className: "text-muted", children: "\xB7" }),
-          /* @__PURE__ */ jsx7("span", { className: "text-muted", children: s.agent }),
-          /* @__PURE__ */ jsx7("span", { className: "text-muted", children: "\xB7" }),
-          /* @__PURE__ */ jsx7("span", { className: "text-muted font-medium", children: s.instance || "\u2014" }),
-          /* @__PURE__ */ jsx7("span", { className: "text-muted", children: "\xB7" }),
-          /* @__PURE__ */ jsx7("span", { className: "text-muted", title: s.closed_at, children: formatDate(s.closed_at) }),
-          /* @__PURE__ */ jsx7("span", { className: "text-muted tabular-nums", children: duration(s.created_at, s.closed_at) }),
-          /* @__PURE__ */ jsxs7("div", { className: "ml-auto flex items-center gap-1", children: [
-            s.video_path && /* @__PURE__ */ jsx7(
+      (n ? o.filter((a) => a.session_id === n) : o).map((a) => /* @__PURE__ */ s("div", { className: "rounded border border-border/40 overflow-hidden", children: [
+        /* @__PURE__ */ s("div", { className: "flex items-center gap-2 px-2 py-1.5 text-xs", children: [
+          /* @__PURE__ */ e("span", { className: "font-mono text-muted", title: a.session_id, children: a.session_id.slice(0, 8) }),
+          /* @__PURE__ */ e("span", { className: "text-muted", children: "·" }),
+          /* @__PURE__ */ e("span", { className: "text-muted", children: a.agent }),
+          /* @__PURE__ */ e("span", { className: "text-muted", children: "·" }),
+          /* @__PURE__ */ e("span", { className: "text-muted font-medium", children: a.instance || "—" }),
+          /* @__PURE__ */ e("span", { className: "text-muted", children: "·" }),
+          /* @__PURE__ */ e("span", { className: "text-muted", title: a.closed_at, children: ye(a.closed_at) }),
+          /* @__PURE__ */ e("span", { className: "text-muted tabular-nums", children: ge(a.created_at, a.closed_at) }),
+          /* @__PURE__ */ s("div", { className: "ml-auto flex items-center gap-1", children: [
+            a.video_path && /* @__PURE__ */ e(
               "button",
               {
-                onClick: () => toggle(s.session_id, "video"),
-                className: `px-2 py-0.5 rounded text-xs transition-colors ${openSid === s.session_id && openMode === "video" ? "bg-blue-500/20 text-blue-400" : "bg-muted/20 hover:bg-muted/40"}`,
+                onClick: () => x(a.session_id, "video"),
+                className: `px-2 py-0.5 rounded text-xs transition-colors ${n === a.session_id && u === "video" ? "bg-blue-500/20 text-blue-400" : "bg-muted/20 hover:bg-muted/40"}`,
                 title: "Play session recording",
-                children: "\u{1F3AC}"
+                children: "🎬"
               }
             ),
-            s.screenshot_dir && /* @__PURE__ */ jsx7(
+            a.screenshot_dir && /* @__PURE__ */ e(
               "button",
               {
-                onClick: () => toggle(s.session_id, "screenshots"),
-                className: `px-2 py-0.5 rounded text-xs transition-colors ${openSid === s.session_id && openMode === "screenshots" ? "bg-blue-500/20 text-blue-400" : "bg-muted/20 hover:bg-muted/40"}`,
+                onClick: () => x(a.session_id, "screenshots"),
+                className: `px-2 py-0.5 rounded text-xs transition-colors ${n === a.session_id && u === "screenshots" ? "bg-blue-500/20 text-blue-400" : "bg-muted/20 hover:bg-muted/40"}`,
                 title: "View screenshots",
-                children: "\u{1F4F8}"
+                children: "📸"
               }
             )
           ] })
         ] }),
-        openSid === s.session_id && openMode === "video" && s.video_path && /* @__PURE__ */ jsx7("div", { className: "border-t border-border bg-black p-2 flex justify-center", children: /* @__PURE__ */ jsx7(
+        n === a.session_id && u === "video" && a.video_path && /* @__PURE__ */ e("div", { className: "border-t border-border bg-black p-2 flex justify-center", children: /* @__PURE__ */ e(
           "video",
           {
-            src: mediaUrl(s.video_path),
-            controls: true,
+            src: W(a.video_path),
+            controls: !0,
             style: { maxWidth: "100%", maxHeight: 400, borderRadius: 4 }
           }
         ) }),
-        openSid === s.session_id && openMode === "screenshots" && s.screenshot_dir && /* @__PURE__ */ jsx7("div", { className: "border-t border-border", children: /* @__PURE__ */ jsx7(ScreenshotGallery, { dir: s.screenshot_dir }) })
-      ] }, s.session_id))
+        n === a.session_id && u === "screenshots" && a.screenshot_dir && /* @__PURE__ */ e("div", { className: "border-t border-border", children: /* @__PURE__ */ e(ve, { dir: a.screenshot_dir }) })
+      ] }, a.session_id))
     ] })
   ] });
 }
-
-// src/features/activity-log/ActivityLog.tsx
-import { Card as Card5, CardTitle as CardTitle5 } from "@kirocrew/app-sdk/ui";
-import { useCallback as useCallback5, useEffect as useEffect6, useState as useState6 } from "react";
-import { Fragment as Fragment2, jsx as jsx8, jsxs as jsxs8 } from "react/jsx-runtime";
-var OPS2 = ["", "create", "update", "delete"];
-var OUTCOMES = ["", "success", "failure"];
-function ActivityLog({ reloadKey }) {
-  const { get } = useSndApi();
-  const [entries, setEntries] = useState6([]);
-  const [op, setOp] = useState6("");
-  const [outcome, setOutcome] = useState6("");
-  const [table, setTable] = useState6("");
-  const [fromDate, setFromDate] = useState6("");
-  const [toDate, setToDate] = useState6("");
-  const [openIdx, setOpenIdx] = useState6(null);
-  const load = useCallback5(() => {
-    const qs = new URLSearchParams();
-    if (op) qs.set("op", op);
-    if (outcome) qs.set("outcome", outcome);
-    if (table) qs.set("table", table);
-    if (fromDate) {
-      const t = Date.parse(fromDate + "T00:00:00");
-      if (!Number.isNaN(t)) qs.set("since", String(Math.floor(t / 1e3)));
+const we = ["", "create", "update", "delete"], _e = ["", "success", "failure"];
+function ke({ reloadKey: t }) {
+  const { get: o } = D(), [r, n] = y([]), [d, u] = y(""), [b, x] = y(""), [a, i] = y(""), [c, f] = y(""), [m, h] = y(""), [g, v] = y(null), S = $(() => {
+    const p = new URLSearchParams();
+    if (d && p.set("op", d), b && p.set("outcome", b), a && p.set("table", a), c) {
+      const N = Date.parse(c + "T00:00:00");
+      Number.isNaN(N) || p.set("since", String(Math.floor(N / 1e3)));
     }
-    if (toDate) {
-      const t = Date.parse(toDate + "T23:59:59");
-      if (!Number.isNaN(t)) qs.set("until", String(Math.floor(t / 1e3)));
+    if (m) {
+      const N = Date.parse(m + "T23:59:59");
+      Number.isNaN(N) || p.set("until", String(Math.floor(N / 1e3)));
     }
-    get(`/activity?${qs.toString()}`).then((d) => {
-      setEntries(d.entries ?? []);
-      setOpenIdx(null);
+    o(`/activity?${p.toString()}`).then((N) => {
+      n(N.entries ?? []), v(null);
     }).catch(() => {
-      setEntries([]);
-      setOpenIdx(null);
+      n([]), v(null);
     });
-  }, [get, op, outcome, table, fromDate, toDate]);
-  useEffect6(load, [load, reloadKey]);
-  return /* @__PURE__ */ jsxs8(Card5, { children: [
-    /* @__PURE__ */ jsxs8(CardTitle5, { children: [
+  }, [o, d, b, a, c, m]);
+  return k(S, [S, t]), /* @__PURE__ */ s(F, { children: [
+    /* @__PURE__ */ s(M, { children: [
       "Activity log ",
-      /* @__PURE__ */ jsx8(CountBadge, { count: entries.length })
+      /* @__PURE__ */ e(j, { count: r.length })
     ] }),
-    /* @__PURE__ */ jsxs8("div", { className: "mb-3 flex flex-wrap items-center gap-2 text-xs", children: [
-      /* @__PURE__ */ jsx8("select", { value: op, onChange: (e) => setOp(e.target.value), className: "rounded border border-border bg-transparent px-2 py-1", children: OPS2.map((o) => /* @__PURE__ */ jsx8("option", { value: o, children: o || "all ops" }, o)) }),
-      /* @__PURE__ */ jsx8("select", { value: outcome, onChange: (e) => setOutcome(e.target.value), className: "rounded border border-border bg-transparent px-2 py-1", children: OUTCOMES.map((o) => /* @__PURE__ */ jsx8("option", { value: o, children: o || "all outcomes" }, o)) }),
-      /* @__PURE__ */ jsx8(
+    /* @__PURE__ */ s("div", { className: "mb-3 flex flex-wrap items-center gap-2 text-xs", children: [
+      /* @__PURE__ */ e("select", { value: d, onChange: (p) => u(p.target.value), className: "rounded border border-border bg-transparent px-2 py-1", children: we.map((p) => /* @__PURE__ */ e("option", { value: p, children: p || "all ops" }, p)) }),
+      /* @__PURE__ */ e("select", { value: b, onChange: (p) => x(p.target.value), className: "rounded border border-border bg-transparent px-2 py-1", children: _e.map((p) => /* @__PURE__ */ e("option", { value: p, children: p || "all outcomes" }, p)) }),
+      /* @__PURE__ */ e(
         "input",
         {
-          value: table,
-          onChange: (e) => setTable(e.target.value),
-          placeholder: "filter table\u2026",
+          value: a,
+          onChange: (p) => i(p.target.value),
+          placeholder: "filter table…",
           className: "rounded border border-border bg-transparent px-2 py-1"
         }
       ),
-      /* @__PURE__ */ jsxs8("label", { className: "flex items-center gap-1 text-muted", children: [
+      /* @__PURE__ */ s("label", { className: "flex items-center gap-1 text-muted", children: [
         "from",
-        /* @__PURE__ */ jsx8(
+        /* @__PURE__ */ e(
           "input",
           {
             type: "date",
-            value: fromDate,
-            onChange: (e) => setFromDate(e.target.value),
+            value: c,
+            onChange: (p) => f(p.target.value),
             className: "rounded border border-border bg-transparent px-2 py-1"
           }
         )
       ] }),
-      /* @__PURE__ */ jsxs8("label", { className: "flex items-center gap-1 text-muted", children: [
+      /* @__PURE__ */ s("label", { className: "flex items-center gap-1 text-muted", children: [
         "to",
-        /* @__PURE__ */ jsx8(
+        /* @__PURE__ */ e(
           "input",
           {
             type: "date",
-            value: toDate,
-            onChange: (e) => setToDate(e.target.value),
+            value: m,
+            onChange: (p) => h(p.target.value),
             className: "rounded border border-border bg-transparent px-2 py-1"
           }
         )
       ] }),
-      (fromDate || toDate) && /* @__PURE__ */ jsx8(
+      (c || m) && /* @__PURE__ */ e(
         "button",
         {
           type: "button",
           onClick: () => {
-            setFromDate("");
-            setToDate("");
+            f(""), h("");
           },
           className: "rounded border border-border px-2 py-1 text-muted hover:bg-muted/20",
           children: "clear dates"
         }
       )
     ] }),
-    entries.length === 0 ? /* @__PURE__ */ jsx8("p", { className: "text-sm text-muted", children: "No activity recorded yet." }) : /* @__PURE__ */ jsx8("div", { className: "overflow-x-auto", children: /* @__PURE__ */ jsxs8("table", { className: "w-full text-left text-xs", children: [
-      /* @__PURE__ */ jsx8("thead", { className: "text-muted", children: /* @__PURE__ */ jsxs8("tr", { children: [
-        /* @__PURE__ */ jsx8("th", { className: "py-1 pr-3 w-4" }),
-        /* @__PURE__ */ jsx8("th", { className: "py-1 pr-3", children: "When" }),
-        /* @__PURE__ */ jsx8("th", { className: "py-1 pr-3", children: "Instance" }),
-        /* @__PURE__ */ jsx8("th", { className: "py-1 pr-3", children: "Op" }),
-        /* @__PURE__ */ jsx8("th", { className: "py-1 pr-3", children: "Table" }),
-        /* @__PURE__ */ jsx8("th", { className: "py-1 pr-3", children: "Scope" }),
-        /* @__PURE__ */ jsx8("th", { className: "py-1 pr-3", children: "Update set" }),
-        /* @__PURE__ */ jsx8("th", { className: "py-1 pr-3", children: "Outcome" })
+    r.length === 0 ? /* @__PURE__ */ e("p", { className: "text-sm text-muted", children: "No activity recorded yet." }) : /* @__PURE__ */ e("div", { className: "overflow-x-auto", children: /* @__PURE__ */ s("table", { className: "w-full text-left text-xs", children: [
+      /* @__PURE__ */ e("thead", { className: "text-muted", children: /* @__PURE__ */ s("tr", { children: [
+        /* @__PURE__ */ e("th", { className: "py-1 pr-3 w-4" }),
+        /* @__PURE__ */ e("th", { className: "py-1 pr-3", children: "When" }),
+        /* @__PURE__ */ e("th", { className: "py-1 pr-3", children: "Instance" }),
+        /* @__PURE__ */ e("th", { className: "py-1 pr-3", children: "Op" }),
+        /* @__PURE__ */ e("th", { className: "py-1 pr-3", children: "Table" }),
+        /* @__PURE__ */ e("th", { className: "py-1 pr-3", children: "Scope" }),
+        /* @__PURE__ */ e("th", { className: "py-1 pr-3", children: "Update set" }),
+        /* @__PURE__ */ e("th", { className: "py-1 pr-3", children: "Outcome" })
       ] }) }),
-      /* @__PURE__ */ jsx8("tbody", { children: entries.map((e, idx) => {
-        const hasDetail = !!(e.request && Object.keys(e.request).length) || !!(e.response && Object.keys(e.response).length);
-        const isOpen = openIdx === idx;
-        return /* @__PURE__ */ jsxs8(Fragment2, { children: [
-          /* @__PURE__ */ jsxs8(
+      /* @__PURE__ */ e("tbody", { children: r.map((p, N) => {
+        const L = !!(p.request && Object.keys(p.request).length) || !!(p.response && Object.keys(p.response).length), A = g === N;
+        return /* @__PURE__ */ s(P, { children: [
+          /* @__PURE__ */ s(
             "tr",
             {
               className: "cursor-pointer border-t border-border/50 hover:bg-muted/10",
-              onClick: () => setOpenIdx(isOpen ? null : idx),
+              onClick: () => v(A ? null : N),
               title: "Click to view request / response payload",
               children: [
-                /* @__PURE__ */ jsx8("td", { className: "py-1 pr-3 font-mono text-muted", children: isOpen ? "\u25BE" : "\u25B8" }),
-                /* @__PURE__ */ jsx8("td", { className: "py-1 pr-3 font-mono", children: fmt(e.timestamp) }),
-                /* @__PURE__ */ jsx8("td", { className: "py-1 pr-3", children: e.instance }),
-                /* @__PURE__ */ jsx8("td", { className: "py-1 pr-3 font-mono", children: e.op }),
-                /* @__PURE__ */ jsx8("td", { className: "py-1 pr-3 font-mono", children: e.table }),
-                /* @__PURE__ */ jsx8("td", { className: "py-1 pr-3 font-mono", children: short(e.scope) }),
-                /* @__PURE__ */ jsx8("td", { className: "py-1 pr-3 font-mono", children: short(e.update_set) }),
-                /* @__PURE__ */ jsx8("td", { className: "py-1 pr-3", children: /* @__PURE__ */ jsx8(StatusPill, { ok: e.outcome === "success", label: e.outcome }) })
+                /* @__PURE__ */ e("td", { className: "py-1 pr-3 font-mono text-muted", children: A ? "▾" : "▸" }),
+                /* @__PURE__ */ e("td", { className: "py-1 pr-3 font-mono", children: Se(p.timestamp) }),
+                /* @__PURE__ */ e("td", { className: "py-1 pr-3", children: p.instance }),
+                /* @__PURE__ */ e("td", { className: "py-1 pr-3 font-mono", children: p.op }),
+                /* @__PURE__ */ e("td", { className: "py-1 pr-3 font-mono", children: p.table }),
+                /* @__PURE__ */ e("td", { className: "py-1 pr-3 font-mono", children: q(p.scope) }),
+                /* @__PURE__ */ e("td", { className: "py-1 pr-3 font-mono", children: q(p.update_set) }),
+                /* @__PURE__ */ e("td", { className: "py-1 pr-3", children: /* @__PURE__ */ e(oe, { ok: p.outcome === "success", label: p.outcome }) })
               ]
             },
-            idx
+            N
           ),
-          isOpen && /* @__PURE__ */ jsxs8("tr", { className: "border-t border-border/30 bg-muted/5", children: [
-            /* @__PURE__ */ jsx8("td", {}),
-            /* @__PURE__ */ jsx8("td", { colSpan: 7, className: "py-2 pr-3", children: hasDetail ? /* @__PURE__ */ jsxs8("div", { className: "space-y-2", children: [
-              /* @__PURE__ */ jsxs8("div", { className: "mb-1 text-muted", children: [
+          A && /* @__PURE__ */ s("tr", { className: "border-t border-border/30 bg-muted/5", children: [
+            /* @__PURE__ */ e("td", {}),
+            /* @__PURE__ */ e("td", { colSpan: 7, className: "py-2 pr-3", children: L ? /* @__PURE__ */ s("div", { className: "space-y-2", children: [
+              /* @__PURE__ */ s("div", { className: "mb-1 text-muted", children: [
                 "sys_id: ",
-                /* @__PURE__ */ jsx8("span", { className: "font-mono", children: e.sys_id || "\u2014" })
+                /* @__PURE__ */ e("span", { className: "font-mono", children: p.sys_id || "—" })
               ] }),
-              /* @__PURE__ */ jsx8(PayloadViewer, { label: "Request", value: e.request }),
-              /* @__PURE__ */ jsx8(PayloadViewer, { label: "Response", value: e.response }),
-              /* @__PURE__ */ jsx8("p", { className: "text-[10px] text-muted", children: "Sensitive fields are redacted before storage." })
-            ] }) : /* @__PURE__ */ jsx8("p", { className: "text-muted", children: "No payload captured for this entry." }) })
-          ] }, `${idx}-detail`)
+              /* @__PURE__ */ e(z, { label: "Request", value: p.request }),
+              /* @__PURE__ */ e(z, { label: "Response", value: p.response }),
+              /* @__PURE__ */ e("p", { className: "text-[10px] text-muted", children: "Sensitive fields are redacted before storage." })
+            ] }) : /* @__PURE__ */ e("p", { className: "text-muted", children: "No payload captured for this entry." }) })
+          ] }, `${N}-detail`)
         ] });
       }) })
     ] }) })
   ] });
 }
-function fmt(ts) {
-  if (!ts) return "\u2014";
-  return new Date(ts * 1e3).toLocaleString();
+function Se(t) {
+  return t ? new Date(t * 1e3).toLocaleString() : "—";
 }
-function short(v) {
-  return v ? v.slice(0, 8) + "\u2026" : "\u2014";
+function q(t) {
+  return t ? t.slice(0, 8) + "…" : "—";
 }
-function pretty(v) {
+function Ce(t) {
   try {
-    return JSON.stringify(v ?? {}, null, 2);
+    return JSON.stringify(t ?? {}, null, 2);
   } catch {
-    return String(v);
+    return String(t);
   }
 }
-var PREVIEW_LINES = 12;
-function PayloadViewer({ label, value }) {
-  const [query, setQuery] = useState6("");
-  const [expanded, setExpanded] = useState6(false);
-  const text = pretty(value);
-  const allLines = text.split("\n");
-  const q = query.trim().toLowerCase();
-  const matched = q ? allLines.map((line, i) => ({ line, n: i + 1 })).filter((r) => r.line.toLowerCase().includes(q)) : allLines.map((line, i) => ({ line, n: i + 1 }));
-  const shown = expanded || q ? matched : matched.slice(0, PREVIEW_LINES);
-  const truncated = !expanded && !q && matched.length > PREVIEW_LINES;
-  return /* @__PURE__ */ jsxs8("div", { className: "rounded border border-border/50 bg-background/50", children: [
-    /* @__PURE__ */ jsxs8("div", { className: "flex items-center gap-2 border-b border-border/40 px-2 py-1 text-[11px]", children: [
-      /* @__PURE__ */ jsx8("span", { className: "text-muted", children: label }),
-      /* @__PURE__ */ jsxs8("span", { className: "text-muted/60", children: [
-        allLines.length,
+const B = 12;
+function z({ label: t, value: o }) {
+  const [r, n] = y(""), [d, u] = y(!1), x = Ce(o).split(`
+`), a = r.trim().toLowerCase(), i = a ? x.map((m, h) => ({ line: m, n: h + 1 })).filter((m) => m.line.toLowerCase().includes(a)) : x.map((m, h) => ({ line: m, n: h + 1 })), c = d || a ? i : i.slice(0, B), f = !d && !a && i.length > B;
+  return /* @__PURE__ */ s("div", { className: "rounded border border-border/50 bg-background/50", children: [
+    /* @__PURE__ */ s("div", { className: "flex items-center gap-2 border-b border-border/40 px-2 py-1 text-[11px]", children: [
+      /* @__PURE__ */ e("span", { className: "text-muted", children: t }),
+      /* @__PURE__ */ s("span", { className: "text-muted/60", children: [
+        x.length,
         " lines"
       ] }),
-      /* @__PURE__ */ jsx8(
+      /* @__PURE__ */ e(
         "input",
         {
-          value: query,
-          onChange: (ev) => setQuery(ev.target.value),
-          placeholder: "search\u2026",
+          value: r,
+          onChange: (m) => n(m.target.value),
+          placeholder: "search…",
           className: "ml-auto w-28 rounded border border-border/50 bg-transparent px-1.5 py-0.5"
         }
       ),
-      /* @__PURE__ */ jsx8(
+      /* @__PURE__ */ e(
         "button",
         {
           type: "button",
-          onClick: () => setExpanded((x) => !x),
+          onClick: () => u((m) => !m),
           className: "rounded border border-border/50 px-1.5 py-0.5 hover:bg-muted/20",
-          title: expanded ? "Collapse" : "Expand",
-          children: expanded ? "Collapse" : "Expand"
+          title: d ? "Collapse" : "Expand",
+          children: d ? "Collapse" : "Expand"
         }
       )
     ] }),
-    /* @__PURE__ */ jsxs8("div", { className: "max-h-80 overflow-y-auto font-mono text-[11px] leading-relaxed snd-scroll", children: [
-      shown.length === 0 ? /* @__PURE__ */ jsx8("div", { className: "px-2 py-1 text-muted", children: "no matching lines" }) : shown.map((r) => /* @__PURE__ */ jsxs8("div", { className: "flex", children: [
-        /* @__PURE__ */ jsx8("span", { className: "select-none border-r border-border/30 px-2 text-right text-muted/50", style: { minWidth: "3ch" }, children: r.n }),
-        /* @__PURE__ */ jsx8("span", { className: "whitespace-pre-wrap break-all px-2", children: highlight(r.line, q) })
-      ] }, r.n)),
-      truncated && /* @__PURE__ */ jsxs8(
+    /* @__PURE__ */ s("div", { className: "max-h-80 overflow-y-auto font-mono text-[11px] leading-relaxed snd-scroll", children: [
+      c.length === 0 ? /* @__PURE__ */ e("div", { className: "px-2 py-1 text-muted", children: "no matching lines" }) : c.map((m) => /* @__PURE__ */ s("div", { className: "flex", children: [
+        /* @__PURE__ */ e("span", { className: "select-none border-r border-border/30 px-2 text-right text-muted/50", style: { minWidth: "3ch" }, children: m.n }),
+        /* @__PURE__ */ e("span", { className: "whitespace-pre-wrap break-all px-2", children: Ie(m.line, a) })
+      ] }, m.n)),
+      f && /* @__PURE__ */ s(
         "button",
         {
           type: "button",
-          onClick: () => setExpanded(true),
+          onClick: () => u(!0),
           className: "w-full px-2 py-1 text-left text-muted hover:bg-muted/20",
           children: [
-            "\u2026",
-            matched.length - PREVIEW_LINES,
-            " more lines \u2014 expand"
+            "…",
+            i.length - B,
+            " more lines — expand"
           ]
         }
       )
     ] })
   ] });
 }
-function highlight(line, q) {
-  if (!q) return line;
-  const idx = line.toLowerCase().indexOf(q);
-  if (idx === -1) return line;
-  return /* @__PURE__ */ jsxs8(Fragment2, { children: [
-    line.slice(0, idx),
-    /* @__PURE__ */ jsx8("mark", { className: "bg-yellow-400/40", children: line.slice(idx, idx + q.length) }),
-    line.slice(idx + q.length)
+function Ie(t, o) {
+  if (!o) return t;
+  const r = t.toLowerCase().indexOf(o);
+  return r === -1 ? t : /* @__PURE__ */ s(P, { children: [
+    t.slice(0, r),
+    /* @__PURE__ */ e("mark", { className: "bg-yellow-400/40", children: t.slice(r, r + o.length) }),
+    t.slice(r + o.length)
   ] });
 }
-
-// src/App.tsx
-import { Fragment as Fragment3, jsx as jsx9, jsxs as jsxs9 } from "react/jsx-runtime";
-var SESSION_OPEN_EVENT = "snd:open-session";
-function ServiceNow() {
-  const [reloadKey, setReloadKey] = useState7(0);
-  const [streamSession, setStreamSession] = useState7(null);
-  const bump = () => setReloadKey((k) => k + 1);
-  useEffect7(() => {
-    const handler = (e) => {
-      const sid = e.detail;
-      if (sid) setStreamSession(sid);
+const G = "snd:open-session";
+function Re() {
+  const [t, o] = y(0), [r, n] = y(null), d = () => o((u) => u + 1);
+  return k(() => {
+    const u = (b) => {
+      const x = b.detail;
+      x && n(x);
     };
-    window.addEventListener(SESSION_OPEN_EVENT, handler);
-    return () => window.removeEventListener(SESSION_OPEN_EVENT, handler);
-  }, []);
-  if (streamSession) {
-    return /* @__PURE__ */ jsxs9("div", { style: {
-      position: "fixed",
-      inset: 0,
-      background: "#000",
-      zIndex: 1e3,
+    return window.addEventListener(G, u), () => window.removeEventListener(G, u);
+  }, []), r ? /* @__PURE__ */ s("div", { style: {
+    position: "fixed",
+    inset: 0,
+    background: "#000",
+    zIndex: 1e3,
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center"
+  }, children: [
+    /* @__PURE__ */ s("div", { style: {
+      width: "100%",
       display: "flex",
-      flexDirection: "column",
-      alignItems: "center"
+      alignItems: "center",
+      justifyContent: "space-between",
+      padding: "8px 16px",
+      background: "rgba(0,0,0,0.8)",
+      borderBottom: "1px solid #222"
     }, children: [
-      /* @__PURE__ */ jsxs9("div", { style: {
-        width: "100%",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        padding: "8px 16px",
-        background: "rgba(0,0,0,0.8)",
-        borderBottom: "1px solid #222"
-      }, children: [
-        /* @__PURE__ */ jsxs9("span", { style: { color: "#888", fontSize: 11, fontFamily: "monospace" }, children: [
-          "Browser Session \xB7 ",
-          streamSession.slice(0, 8),
-          " \xB7 live"
-        ] }),
-        /* @__PURE__ */ jsx9(
-          "button",
-          {
-            onClick: () => setStreamSession(null),
-            style: {
-              background: "transparent",
-              border: "1px solid #444",
-              color: "#aaa",
-              borderRadius: 4,
-              padding: "2px 10px",
-              cursor: "pointer",
-              fontSize: 12
-            },
-            children: "\u2715 Close"
-          }
-        )
+      /* @__PURE__ */ s("span", { style: { color: "#888", fontSize: 11, fontFamily: "monospace" }, children: [
+        "Browser Session · ",
+        r.slice(0, 8),
+        " · live"
       ] }),
-      /* @__PURE__ */ jsx9("div", { style: { flex: 1, width: "100%", display: "flex", alignItems: "center", justifyContent: "center" }, children: /* @__PURE__ */ jsx9(BrowserStream, { sessionId: streamSession }) })
-    ] });
-  }
-  return /* @__PURE__ */ jsxs9(Fragment3, { children: [
-    /* @__PURE__ */ jsx9("style", { children: `
+      /* @__PURE__ */ e(
+        "button",
+        {
+          onClick: () => n(null),
+          style: {
+            background: "transparent",
+            border: "1px solid #444",
+            color: "#aaa",
+            borderRadius: 4,
+            padding: "2px 10px",
+            cursor: "pointer",
+            fontSize: 12
+          },
+          children: "✕ Close"
+        }
+      )
+    ] }),
+    /* @__PURE__ */ e("div", { style: { flex: 1, width: "100%", display: "flex", alignItems: "center", justifyContent: "center" }, children: /* @__PURE__ */ e(J, { sessionId: r }) })
+  ] }) : /* @__PURE__ */ s(P, { children: [
+    /* @__PURE__ */ e("style", { children: `
         .snd-scroll { scrollbar-width: thin; scrollbar-color: transparent transparent; }
         .snd-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
         .snd-scroll::-webkit-scrollbar-track { background: transparent; }
@@ -1280,27 +1082,27 @@ function ServiceNow() {
         .snd-scroll:hover::-webkit-scrollbar-thumb { background-color: rgba(148,163,184,0.5); }
         .snd-scroll:hover::-webkit-scrollbar-thumb:hover { background-color: rgba(148,163,184,0.8); }
       ` }),
-    /* @__PURE__ */ jsx9(
-      PageHeader,
+    /* @__PURE__ */ e(
+      te,
       {
         title: "ServiceNow",
         subtitle: "Agent activity on your ServiceNow instances"
       }
     ),
-    /* @__PURE__ */ jsxs9("div", { className: "px-6 pb-8 overflow-y-auto flex-1 min-h-0 space-y-4 snd-scroll", children: [
-      /* @__PURE__ */ jsxs9("div", { className: "grid grid-cols-1 items-stretch gap-4 md:grid-cols-2", children: [
-        /* @__PURE__ */ jsx9(InstanceSwitcher, { onSwitch: bump }),
-        /* @__PURE__ */ jsx9(AgentsCard, {})
+    /* @__PURE__ */ s("div", { className: "px-6 pb-8 overflow-y-auto flex-1 min-h-0 space-y-4 snd-scroll", children: [
+      /* @__PURE__ */ s("div", { className: "grid grid-cols-1 items-stretch gap-4 md:grid-cols-2", children: [
+        /* @__PURE__ */ e(me, { onSwitch: d }),
+        /* @__PURE__ */ e(ue, {})
       ] }),
-      /* @__PURE__ */ jsxs9("div", { className: "grid grid-cols-1 gap-4 md:grid-cols-2", children: [
-        /* @__PURE__ */ jsx9(SessionsCard, {}),
-        /* @__PURE__ */ jsx9(SavedSessionsCard, {})
+      /* @__PURE__ */ s("div", { className: "grid grid-cols-1 gap-4 md:grid-cols-2", children: [
+        /* @__PURE__ */ e(fe, {}),
+        /* @__PURE__ */ e(Ne, {})
       ] }),
-      /* @__PURE__ */ jsx9(ActivityLog, { reloadKey })
+      /* @__PURE__ */ e(ke, { reloadKey: t })
     ] })
   ] });
 }
 export {
-  SESSION_OPEN_EVENT,
-  ServiceNow as default
+  G as SESSION_OPEN_EVENT,
+  Re as default
 };

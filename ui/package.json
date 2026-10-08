@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build"
+    "build": "VITE_ENTRY=index vite build && VITE_ENTRY=session vite build"
   },
   "dependencies": {
     "react": "^18.2.0",

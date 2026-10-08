@@ -1,13 +1,25 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
+const ENTRIES: Record<string, string> = {
+  index: 'src/App.tsx',
+  session: 'src/session.tsx',
+}
+
+// Build ONE self-contained entry per invocation (selected by VITE_ENTRY,
+// default 'index'). Building entries separately keeps each .mjs fully inlined
+// — no shared/code-split chunk — matching how the host serves dist/*.mjs.
+const ENTRY = process.env.VITE_ENTRY || 'index'
+
 export default defineConfig({
   plugins: [react()],
   build: {
+    // Only the first pass clears dist; later passes append.
+    emptyOutDir: ENTRY === 'index',
     lib: {
-      entry: 'src/App.tsx',
+      entry: ENTRIES[ENTRY],
       formats: ['es'],
-      fileName: () => 'index.mjs',
+      fileName: () => `${ENTRY}.mjs`,
     },
     outDir: 'dist',
     rollupOptions: {
