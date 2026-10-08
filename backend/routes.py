@@ -924,6 +924,21 @@ def _heal_mcp_server_path():
         logger.warning("mcpServers path self-heal skipped: %s", exc)
 
 
+async def changelog(request, ctx):
+    """Serve the app's CHANGELOG.md (repo root) as JSON for the About popup.
+
+    Single source of truth: the UI parses the Keep-a-Changelog markdown; the
+    backend only reads the file so there is no duplicated changelog data.
+    """
+    app_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    path = os.path.join(app_dir, "CHANGELOG.md")
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            return _json({"markdown": fh.read()})
+    except OSError:
+        return _json({"markdown": ""})
+
+
 def register_routes(ctx=None):
     """Return the app's route table (external-app contract).
 
@@ -955,6 +970,7 @@ def register_routes(ctx=None):
         AppRoute("POST", "/instances/privacy-mode", set_privacy_mode),
         AppRoute("GET", "/activity", activity_log),
         AppRoute("GET", "/agents", list_agents),
+        AppRoute("GET", "/changelog", changelog),
         AppRoute("GET", "/browser/sessions", list_browser_sessions),
         AppRoute("GET", "/browser/sessions/history", list_browser_sessions_history),
         AppRoute("GET", "/browser/sessions/media", serve_session_media),

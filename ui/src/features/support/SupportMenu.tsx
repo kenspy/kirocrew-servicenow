@@ -1,0 +1,361 @@
+import { useEffect, useRef, useState } from 'react'
+import { X } from 'lucide-react'
+import { useSndApi } from '../../shared/ui'
+
+// NOTE: the dashboard's vendored lucide-react shim only NAMED-exports a fixed
+// allowlist (X is in it; HelpCircle/BookOpen/Github/Info are NOT). Importing an
+// icon outside the allowlist throws "does not provide an export named ..." at
+// runtime even though the build succeeds. Use dependency-free glyphs for those.
+const Glyph = ({ char, className }: { char: string; className?: string }) => (
+  <span
+    aria-hidden
+    className={className}
+    style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}
+  >
+    {char}
+  </span>
+)
+
+// App metadata surfaced in the About panel. Keep in sync with app.json.
+const APP = {
+  name: 'ServiceNow',
+  version: '0.2.0',
+  description: 'Develop ServiceNow integrations end to end across an API lane and a browser lane.',
+  docsUrl: 'https://github.com/kenspy/kirocrew-servicenow#readme',
+  githubUrl: 'https://github.com/kenspy/kirocrew-servicenow',
+  author: 'Markenson G',
+  authorUrl: 'https://www.linkedin.com/in/markensongilles',
+  disclaimerVendor: 'ServiceNow',
+}
+
+type MenuItem = {
+  key: string
+  label: string
+  glyph: string
+  onClick: () => void
+}
+
+export function SupportMenu() {
+  const [open, setOpen] = useState(false)
+  const [about, setAbout] = useState(false)
+  const [changelog, setChangelog] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+
+  // Close the popover on outside-click or Escape.
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  const openUrl = (url: string) => {
+    window.open(url, '_blank', 'noopener,noreferrer')
+    setOpen(false)
+  }
+
+  const items: MenuItem[] = [
+    { key: 'docs', label: 'Docs', glyph: '📖', onClick: () => openUrl(APP.docsUrl) },
+    { key: 'about', label: 'About', glyph: 'ℹ️', onClick: () => { setAbout(true); setOpen(false) } },
+  ]
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        aria-label="Support"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="inline-flex items-center justify-center rounded-md border border-border p-1.5 text-muted transition-colors hover:bg-muted/20 hover:text-foreground"
+      >
+        <Glyph char="❔" className="h-4 w-4 text-base" />
+      </button>
+
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-full z-50 mt-1 min-w-[9rem] overflow-hidden rounded-md border border-border bg-popover py-1 text-popover-foreground shadow-lg"
+          style={{ background: 'var(--popover, var(--card, #1a1a1a))' }}
+        >
+          {items.map((it) => {
+            return (
+              <button
+                key={it.key}
+                role="menuitem"
+                type="button"
+                onClick={it.onClick}
+                className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-muted/30"
+              >
+                <Glyph char={it.glyph} className="h-4 w-5 shrink-0 text-base" />
+                {it.label}
+              </button>
+            )
+          })}
+        </div>
+      )}
+
+      {about && (
+        <AboutModal
+          app={APP}
+          onClose={() => setAbout(false)}
+          onOpenChangelog={() => { setAbout(false); setChangelog(true) }}
+        />
+      )}
+      {changelog && <ChangelogModal onClose={() => setChangelog(false)} currentVersion={APP.version} />}
+    </div>
+  )
+}
+
+function AboutModal({
+  app,
+  onClose,
+  onOpenChangelog,
+}: {
+  app: typeof APP
+  onClose: () => void
+  onOpenChangelog: () => void
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+      style={{ background: 'rgba(0,0,0,0.5)' }}
+      onMouseDown={onClose}
+    >
+      <div
+        className="w-full max-w-sm rounded-lg border border-border p-5 shadow-xl"
+        style={{ background: 'var(--card, #1a1a1a)', color: 'var(--foreground, #e5e5e5)' }}
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        <div className="mb-3 flex items-start justify-between">
+          <div className="flex items-center gap-2">
+            <Glyph char="ℹ️" className="h-5 w-5" />
+            <h2 className="text-base font-semibold">About</h2>
+          </div>
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={onClose}
+            className="rounded p-1 text-muted transition-colors hover:bg-muted/20 hover:text-foreground"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <p className="mb-3 text-sm text-muted">{app.description}</p>
+        <dl className="space-y-1 text-sm">
+          <div className="flex justify-between">
+            <dt className="text-muted">Version</dt>
+            <dd>
+              <button
+                type="button"
+                onClick={onOpenChangelog}
+                title="View changelog"
+                className="font-mono text-blue-400 hover:underline"
+              >
+                {app.version}
+              </button>
+            </dd>
+          </div>
+          <div className="flex justify-between">
+            <dt className="text-muted">Author</dt>
+            <dd>
+              <a
+                href={app.authorUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-blue-400 hover:underline"
+              >
+                {app.author}
+              </a>
+            </dd>
+          </div>
+          <div className="flex justify-between">
+            <dt className="text-muted">Repository</dt>
+            <dd>
+              <a
+                href={app.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-blue-400 hover:underline"
+              >
+                GitHub
+              </a>
+            </dd>
+          </div>
+        </dl>
+        <p className="mt-4 border-t border-border pt-3 text-xs leading-relaxed text-muted">
+          This is an unofficial, independent app. The developer is not affiliated
+          with, endorsed by, or sponsored by {app.disclaimerVendor}. All product
+          names and trademarks are the property of their respective owners.
+        </p>
+      </div>
+    </div>
+  )
+}
+
+// ── Changelog ────────────────────────────────────────────────────────────────
+
+type Release = {
+  version: string
+  date: string
+  // Section heading ("Added", "Fixed", ...) -> bullet lines.
+  sections: { heading: string; items: string[] }[]
+}
+
+// Parse a Keep-a-Changelog markdown body into structured releases.
+// Expects: "## [x.y.z] - DATE" release headers, "### Heading" section headers,
+// and "- item" bullets. Reference-link lines ("[x.y.z]: url") are ignored.
+function parseChangelog(md: string): Release[] {
+  const releases: Release[] = []
+  let cur: Release | null = null
+  let sec: { heading: string; items: string[] } | null = null
+  for (const raw of md.split('\n')) {
+    const line = raw.trimEnd()
+    const rel = line.match(/^##\s+\[([^\]]+)\]\s*-\s*(.+)$/)
+    if (rel) {
+      cur = { version: rel[1], date: rel[2].trim(), sections: [] }
+      releases.push(cur)
+      sec = null
+      continue
+    }
+    const sm = line.match(/^###\s+(.+)$/)
+    if (sm && cur) {
+      sec = { heading: sm[1].trim(), items: [] }
+      cur.sections.push(sec)
+      continue
+    }
+    const bullet = line.match(/^[-*]\s+(.+)$/)
+    if (bullet && cur) {
+      if (!sec) {
+        sec = { heading: '', items: [] }
+        cur.sections.push(sec)
+      }
+      sec.items.push(stripMd(bullet[1]))
+    }
+  }
+  return releases
+}
+
+// Minimal inline-markdown strip: **bold** and `code` -> plain text, drop link URLs.
+function stripMd(s: string): string {
+  return s
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/`(.+?)`/g, '$1')
+    .replace(/\[(.+?)\]\((.+?)\)/g, '$1')
+}
+
+function ChangelogModal({
+  onClose,
+  currentVersion,
+}: {
+  onClose: () => void
+  currentVersion: string
+}) {
+  const { get } = useSndApi()
+  const [releases, setReleases] = useState<Release[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  useEffect(() => {
+    let alive = true
+    get('/changelog')
+      .then((r: { markdown?: string }) => {
+        if (!alive) return
+        setReleases(parseChangelog(r?.markdown || ''))
+      })
+      .catch(() => alive && setError('Could not load the changelog.'))
+    return () => {
+      alive = false
+    }
+  }, [get])
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+      style={{ background: 'rgba(0,0,0,0.5)' }}
+      onMouseDown={onClose}
+    >
+      <div
+        className="flex max-h-[80vh] w-full max-w-lg flex-col rounded-lg border border-border shadow-xl"
+        style={{ background: 'var(--card, #1a1a1a)', color: 'var(--foreground, #e5e5e5)' }}
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between border-b border-border p-5 pb-3">
+          <div className="flex items-center gap-2">
+            <Glyph char="📝" className="h-5 w-5" />
+            <h2 className="text-base font-semibold">Changelog</h2>
+          </div>
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={onClose}
+            className="rounded p-1 text-muted transition-colors hover:bg-muted/20 hover:text-foreground"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="overflow-y-auto p-5 pt-4">
+          {error && <p className="text-sm text-red-400">{error}</p>}
+          {!error && releases === null && (
+            <p className="text-sm text-muted">Loading…</p>
+          )}
+          {!error && releases !== null && releases.length === 0 && (
+            <p className="text-sm text-muted">No changelog entries found.</p>
+          )}
+          {releases?.map((r) => (
+            <section key={r.version} className="mb-5 last:mb-0">
+              <div className="mb-2 flex items-baseline gap-2">
+                <h3 className="font-mono text-sm font-semibold">{r.version}</h3>
+                {r.version === currentVersion && (
+                  <span className="rounded bg-green-500/15 px-1.5 py-0.5 text-[10px] font-medium text-green-500">
+                    current
+                  </span>
+                )}
+                <span className="text-xs text-muted">{r.date}</span>
+              </div>
+              {r.sections.map((s, i) => (
+                <div key={i} className="mb-2 last:mb-0">
+                  {s.heading && (
+                    <div className="text-xs font-semibold uppercase tracking-wide text-muted">
+                      {s.heading}
+                    </div>
+                  )}
+                  <ul className="ml-4 list-disc space-y-0.5 text-sm">
+                    {s.items.map((it, j) => (
+                      <li key={j}>{it}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </section>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}

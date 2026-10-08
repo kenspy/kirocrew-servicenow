@@ -6,6 +6,7 @@ import { SessionsCard } from './features/browser-sessions/SessionsCard'
 import { SavedSessionsCard } from './features/browser-sessions/SavedSessionsCard'
 import { BrowserStream } from './features/browser-sessions/BrowserStream'
 import { ActivityLog } from './features/activity-log/ActivityLog'
+import { SupportMenu } from './features/support/SupportMenu'
 
 // React-internal routing: the app stays on the single registered /servicenow
 // page. Sub-path navigation is intercepted by the dashboard as chat. Instead,
@@ -81,10 +82,15 @@ export default function ServiceNow() {
         .snd-scroll:hover::-webkit-scrollbar-thumb { background-color: rgba(148,163,184,0.5); }
         .snd-scroll:hover::-webkit-scrollbar-thumb:hover { background-color: rgba(148,163,184,0.8); }
       `}</style>
-      <PageHeader
-        title="ServiceNow"
-        subtitle="Agent activity on your ServiceNow instances"
-      />
+      <div className="relative">
+        <PageHeader
+          title="ServiceNow"
+          subtitle="Agent activity on your ServiceNow instances"
+        />
+        <div className="absolute right-6 top-5">
+          <SupportMenu />
+        </div>
+      </div>
       <div className="px-6 pb-8 overflow-y-auto flex-1 min-h-0 space-y-4 snd-scroll">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <InstanceSwitcher onSwitch={bump} />
