@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from pathlib import Path
 from typing import Optional
 
@@ -60,6 +61,12 @@ def _resolve_store() -> Path:
 _STORE = _resolve_store()
 _CONFIG_FILE = _STORE / "config.json"
 
+# How long a per-instance connection probe stays fresh before instances_status()
+# re-probes it live. The probe is a real ServiceNow round-trip, so a short TTL
+# keeps page loads instant (served from cache) while still catching a dropped
+# connection within the window. Env-overridable for testing.
+_STATUS_TTL = float(os.environ.get("SND_STATUS_TTL", "30"))
+
 
 def _load_config() -> Config:
     if _CONFIG_FILE.exists():
@@ -90,32 +97,68 @@ class Container:
                                   redact_fields=self.config.audit_redact_fields)
         self.instances = InstancesService(self.config)
         self._client_cache: dict[str, ServiceNowClient] = {}
+        # Per-instance connection-probe cache. instances_status() does a live
+        # authenticated ServiceNow round-trip (token exchange + two remote reads)
+        # per instance, which blocked first page load for seconds; this serves a
+        # recent result and only re-probes an instance whose entry has aged past
+        # _STATUS_TTL. Keyed by instance id: {id: (monotonic_deadline, status)}.
+        # Dropped per-instance wherever the client cache is dropped, so a creds
+        # or permission change re-probes immediately rather than serving a stale
+        # "auth_failed"/"connected".
+        self._status_cache: dict[str, tuple[float, dict]] = {}
 
     # --- persistence ---------------------------------------------------------
-    def instances_status(self) -> dict:
-        """Return {instance_name: {state, provisioner_installed, message}} for all instances.
+    def instances_status(self, *, force: bool = False) -> dict:
+        """Return {instance_id: {state, provisioner_installed, message}} for all instances.
 
         state: 'connected' | 'read_disabled' | 'auth_failed' | 'error'.
-        Probes each instance with a cheap authenticated read.
+
+        Each instance is probed with a cheap authenticated read, but the result
+        is cached per instance for ``_STATUS_TTL`` seconds: the probe is a live
+        ServiceNow round-trip (token exchange + two remote reads), so probing
+        every instance on every page load blocked first paint for seconds. A
+        cached entry is served until it ages out; only stale/missing instances
+        re-probe. ``force=True`` bypasses the cache for an explicit refresh.
+
+        The cache is dropped per instance wherever ``_client_cache`` is (creds,
+        permission, or deletion changes), so a fix is reflected on the next call
+        rather than waiting out the TTL.
         """
+        now = time.monotonic()
         out: dict = {}
         for inst in self.config.instances:
-            if not inst.permissions.read:
-                out[inst.id] = {"state": "read_disabled",
-                                "message": "read disabled for this instance"}
+            cached = self._status_cache.get(inst.id)
+            if not force and cached is not None and cached[0] > now:
+                out[inst.id] = cached[1]
                 continue
-            try:
-                client = self._client_for(inst)
-                client.list("sys_user", fields=["sys_id"], limit=1)
-                out[inst.id] = {
-                    "state": "connected",
-                    "provisioner_installed": self._provisioner_installed_for(client),
-                    "message": "connected",
-                }
-            except Exception as exc:
-                out[inst.id] = {"state": "auth_failed",
-                                "message": f"{type(exc).__name__}"}
+            status = self._probe_instance(inst)
+            # read_disabled is a config fact, not a probe result — don't let it
+            # occupy a cache slot that a later read-enable would have to wait out.
+            if status.get("state") != "read_disabled":
+                self._status_cache[inst.id] = (now + _STATUS_TTL, status)
+            out[inst.id] = status
         return out
+
+    def _probe_instance(self, inst) -> dict:
+        """One live connection probe for a single instance (no caching here)."""
+        if not inst.permissions.read:
+            return {"state": "read_disabled",
+                    "message": "read disabled for this instance"}
+        try:
+            client = self._client_for(inst)
+            client.list("sys_user", fields=["sys_id"], limit=1)
+            return {
+                "state": "connected",
+                "provisioner_installed": self._provisioner_installed_for(client),
+                "message": "connected",
+            }
+        except Exception as exc:
+            return {"state": "auth_failed",
+                    "message": f"{type(exc).__name__}"}
+
+    def _invalidate_status(self, instance_id: str) -> None:
+        """Drop a single instance's cached probe so the next status call re-probes."""
+        self._status_cache.pop(instance_id, None)
 
     def _client_for(self, inst) -> ServiceNowClient:
         if inst.id not in self._client_cache:
@@ -156,6 +199,7 @@ class Container:
         except OSError:
             pass
         self._client_cache.pop(instance_id, None)  # force rebuild with new creds
+        self._invalidate_status(instance_id)  # re-probe with the new creds next call
 
     def has_secret(self, instance_id: str, key: str = "client_secret") -> bool:
         """Whether a secret exists for the instance — presence only, never the value."""
@@ -164,6 +208,7 @@ class Container:
     def delete_instance_secrets(self, instance_id: str) -> None:
         """Remove a deleted instance's secrets entry and drop its cached client."""
         self._client_cache.pop(instance_id, None)
+        self._invalidate_status(instance_id)
         sfile = _STORE / "secrets.json"
         if not sfile.exists():
             return

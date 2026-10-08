@@ -77,6 +77,9 @@ async def set_permissions(request, ctx):
     perms = {k: v for k, v in body.items() if k in ("read", "create", "update", "delete")}
     d = c.instances.set_permissions(body["id"], **perms)
     c.save()
+    # A read toggle flips the probe outcome (read_disabled <-> connected), so
+    # drop the cached status for this instance to re-probe on the next status call.
+    c._invalidate_status(body["id"])
     return _json(d)
 
 
@@ -293,9 +296,15 @@ async def test_connection(request, ctx):
 
 
 async def instances_status(request, ctx):
-    """Batched connection status for every registered instance (one call)."""
+    """Batched connection status for every registered instance (one call).
+
+    Served from a short-TTL per-instance cache so page load is not blocked on a
+    live ServiceNow round-trip per instance. ``?force=1`` bypasses the cache for
+    an explicit refresh (the card's manual refresh control).
+    """
     c = get_container()
-    return _json({"statuses": c.instances_status()})
+    force = request.query.get("force") in ("1", "true")
+    return _json({"statuses": c.instances_status(force=force)})
 
 
 def _agent_capability(cfg):
