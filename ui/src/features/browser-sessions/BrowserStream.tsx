@@ -21,6 +21,7 @@ export function BrowserStream({ sessionId }: BrowserStreamProps) {
   const cursorRef = useRef<HTMLCanvasElement>(null)
   const wsRef = useRef<WebSocket | null>(null)
   const retryRef = useRef(0)
+  const endedRef = useRef(false)
   const cursorState = useRef<CursorState>({ x: 0, y: 0, opacity: 0, animFrame: null })
 
   const drawCursor = useCallback((x: number, y: number) => {
@@ -65,7 +66,9 @@ export function BrowserStream({ sessionId }: BrowserStreamProps) {
   }, [])
 
   const connect = useCallback(() => {
-    if (wsRef.current?.readyState === WebSocket.OPEN) return
+    if (endedRef.current) return
+    const existing = wsRef.current?.readyState
+    if (existing === WebSocket.OPEN || existing === WebSocket.CONNECTING) return
 
     const ws = new WebSocket(
       `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}` +
@@ -89,12 +92,23 @@ export function BrowserStream({ sessionId }: BrowserStreamProps) {
           img.src = `data:image/jpeg;base64,${msg.data}`
         } else if (msg.type === 'cursor') {
           drawCursor(msg.x, msg.y)
+        } else if (msg.type === 'end') {
+          // Server signalled the upstream session ended.
+          endedRef.current = true
+          wsRef.current?.close()
         }
       } catch (_) {}
     }
 
-    ws.onclose = () => {
-      // Auto-reconnect up to 3 times with 1s delay
+    ws.onclose = (e) => {
+      // Code 4000 = server signalled the session genuinely ended; stop, no retry.
+      if (endedRef.current || (e && e.code === 4000)) {
+        endedRef.current = true
+        return
+      }
+      // Transient drop (reload-adjacent blip, proxy hiccup): reconnect up to
+      // 3 times with 1s delay. The relay replays its last frame on reconnect,
+      // so a static page repaints immediately.
       if (retryRef.current < 3) {
         retryRef.current++
         setTimeout(connect, 1_000)
@@ -105,8 +119,12 @@ export function BrowserStream({ sessionId }: BrowserStreamProps) {
   }, [sessionId, drawCursor])
 
   useEffect(() => {
+    endedRef.current = false
     connect()
     return () => {
+      // Mark ended first so the close below does not schedule a reconnect
+      // against an unmounting component.
+      endedRef.current = true
       wsRef.current?.close()
       const cs = cursorState.current
       if (cs.animFrame !== null) cancelAnimationFrame(cs.animFrame)
