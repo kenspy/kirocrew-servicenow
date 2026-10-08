@@ -86,7 +86,7 @@ export default function ServiceNow() {
         subtitle="Agent activity on your ServiceNow instances"
       />
       <div className="px-6 pb-8 overflow-y-auto flex-1 min-h-0 space-y-4 snd-scroll">
-        <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <InstanceSwitcher onSwitch={bump} />
           <AgentsCard />
         </div>

@@ -38,11 +38,7 @@ export function InstanceSwitcher({ onSwitch }: { onSwitch?: () => void }) {
   useEffect(load, [load])
 
   return (
-    <div
-      className={'flex flex-col ' + (form ? '' : 'h-full overflow-hidden')}
-      style={form ? undefined : { maxHeight: '250px', height: '100%' }}
-    >
-      <Card>
+    <Card>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <CardTitle>Instances <CountBadge count={instances.length} /></CardTitle>
@@ -98,7 +94,6 @@ export function InstanceSwitcher({ onSwitch }: { onSwitch?: () => void }) {
           ))}
         </ul>
       )}
-      </Card>
-    </div>
+    </Card>
   )
 }

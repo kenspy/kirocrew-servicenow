@@ -3,10 +3,10 @@ import { Card as F, CardTitle as M, PageHeader as te } from "@kirocrew/app-sdk/u
 import { useCallback as $, useState as y, useEffect as k, useRef as I } from "react";
 import { Plus as se, MessageSquare as ne } from "lucide-react";
 import { useAppApi as K, useNavigate as re, useChatLauncher as ae } from "@kirocrew/app-sdk";
-const H = "/api/apps/servicenow";
+const V = "/api/apps/servicenow";
 function D() {
-  const t = K(), o = $((n) => t.get(`${H}${n}`), [t]), r = $(
-    (n, d) => t.post(`${H}${n}`, d),
+  const t = K(), o = $((n) => t.get(`${V}${n}`), [t]), r = $(
+    (n, d) => t.post(`${V}${n}`, d),
     [t]
   );
   return { get: o, post: r };
@@ -44,7 +44,7 @@ function le({ perms: t }) {
     r
   )) });
 }
-const V = {
+const q = {
   connected: "bg-green-500",
   read_disabled: "bg-yellow-500",
   auth_failed: "bg-red-500",
@@ -52,7 +52,7 @@ const V = {
   unknown: "bg-gray-400"
 };
 function ce({ state: t, message: o }) {
-  const r = V[t ?? "unknown"] ?? V.unknown;
+  const r = q[t ?? "unknown"] ?? q.unknown;
   return /* @__PURE__ */ s("span", { className: "group relative inline-flex items-center", children: [
     /* @__PURE__ */ e("span", { className: "h-2 w-2 rounded-full " + r }),
     /* @__PURE__ */ e("span", { className: "pointer-events-none absolute left-1/2 top-full z-10 mt-1 -translate-x-1/2 whitespace-nowrap rounded bg-black/80 px-2 py-1 text-[11px] text-white opacity-0 transition-opacity group-hover:opacity-100", children: o || t || "unknown" })
@@ -60,7 +60,7 @@ function ce({ state: t, message: o }) {
 }
 const R = "***************", ie = ["create", "read", "update", "delete"];
 function de({ edit: t, onClose: o, onSaved: r }) {
-  const { post: n } = D(), d = !!t, [u, b] = y({
+  const { post: n } = D(), d = !!t, [u, x] = y({
     name: (t == null ? void 0 : t.name) ?? "",
     url: (t == null ? void 0 : t.url) ?? "",
     auth_kind: (t == null ? void 0 : t.auth_kind) ?? "client_credentials",
@@ -77,9 +77,9 @@ function de({ edit: t, onClose: o, onSaved: r }) {
     evidence_path: (t == null ? void 0 : t.evidence_path) ?? "",
     // Privacy mode: blur PII in the live stream / video / screenshots.
     privacy_mode: (t == null ? void 0 : t.privacy_mode) ?? !1
-  }), [x, a] = y("connection"), [i, c] = y(
+  }), [b, a] = y("connection"), [i, c] = y(
     (t == null ? void 0 : t.permissions) ?? { read: !0, create: !1, update: !1, delete: !1 }
-  ), [f, m] = y(null), [h, g] = y(!1), v = (l, w) => b((_) => ({ ..._, [l]: w })), [S, p] = y({}), N = () => {
+  ), [f, m] = y(null), [h, g] = y(!1), v = (l, w) => x((_) => ({ ..._, [l]: w })), [S, p] = y({}), N = () => {
     const l = { ...u };
     return l.client_secret === R && (l.client_secret = ""), l.password === R && (l.password = ""), l.tester_password === R && (l.tester_password = ""), l;
   }, L = async () => {
@@ -138,7 +138,7 @@ function de({ edit: t, onClose: o, onSaved: r }) {
     if (t) {
       g(!0);
       try {
-        await n("/instances/tester-credential/clear", { id: t.id }), b((l) => ({ ...l, tester_username: "", tester_password: "" })), m({ ok: !0, message: "Impersonator credential cleared." });
+        await n("/instances/tester-credential/clear", { id: t.id }), x((l) => ({ ...l, tester_username: "", tester_password: "" })), m({ ok: !0, message: "Impersonator credential cleared." });
       } catch (l) {
         m({ ok: !1, message: "Clear failed: " + String(l) });
       } finally {
@@ -226,7 +226,7 @@ function de({ edit: t, onClose: o, onSaved: r }) {
         {
           type: "button",
           onClick: () => a("connection"),
-          className: "px-2 py-1 text-xs " + (x === "connection" ? "border-b-2 border-blue-500 text-foreground" : "text-muted hover:text-foreground"),
+          className: "px-2 py-1 text-xs " + (b === "connection" ? "border-b-2 border-blue-500 text-foreground" : "text-muted hover:text-foreground"),
           children: "Connection"
         }
       ),
@@ -235,7 +235,7 @@ function de({ edit: t, onClose: o, onSaved: r }) {
         {
           type: "button",
           onClick: () => a("impersonator"),
-          className: "flex items-center gap-1 px-2 py-1 text-xs " + (x === "impersonator" ? "border-b-2 border-blue-500 text-foreground" : "text-muted hover:text-foreground"),
+          className: "flex items-center gap-1 px-2 py-1 text-xs " + (b === "impersonator" ? "border-b-2 border-blue-500 text-foreground" : "text-muted hover:text-foreground"),
           children: [
             "Impersonator",
             (u.tester_password === R || d && (t == null ? void 0 : t.tester_password_masked)) && /* @__PURE__ */ e("span", { className: "h-1.5 w-1.5 rounded-full bg-green-500", title: "Impersonator credential set" })
@@ -247,12 +247,12 @@ function de({ edit: t, onClose: o, onSaved: r }) {
         {
           type: "button",
           onClick: () => a("settings"),
-          className: "px-2 py-1 text-xs " + (x === "settings" ? "border-b-2 border-blue-500 text-foreground" : "text-muted hover:text-foreground"),
+          className: "px-2 py-1 text-xs " + (b === "settings" ? "border-b-2 border-blue-500 text-foreground" : "text-muted hover:text-foreground"),
           children: "Settings"
         }
       )
     ] }),
-    x === "connection" && /* @__PURE__ */ s("div", { className: "space-y-2", children: [
+    b === "connection" && /* @__PURE__ */ s("div", { className: "space-y-2", children: [
       E("name", "Name (e.g. dev, prod)"),
       E("url", "Instance URL (https://xxx.service-now.com)"),
       /* @__PURE__ */ s("label", { className: "block text-xs", children: [
@@ -292,7 +292,7 @@ function de({ edit: t, onClose: o, onSaved: r }) {
         ] }, l)) })
       ] })
     ] }),
-    x === "impersonator" && /* @__PURE__ */ s("div", { className: "space-y-2", children: [
+    b === "impersonator" && /* @__PURE__ */ s("div", { className: "space-y-2", children: [
       /* @__PURE__ */ s("p", { className: "text-[11px] text-muted", children: [
         "Browser-lane login the tester agent uses to Impersonate end users. Needs the",
         /* @__PURE__ */ e("span", { className: "font-medium", children: " impersonator" }),
@@ -313,7 +313,7 @@ function de({ edit: t, onClose: o, onSaved: r }) {
         }
       )
     ] }),
-    x === "settings" && /* @__PURE__ */ s("div", { className: "space-y-3", children: [
+    b === "settings" && /* @__PURE__ */ s("div", { className: "space-y-3", children: [
       /* @__PURE__ */ e("p", { className: "text-[11px] text-muted", children: "Configure where browser-lane test artifacts are saved." }),
       /* @__PURE__ */ s("label", { className: "block text-xs", children: [
         /* @__PURE__ */ e("span", { className: "text-muted", children: "Session folder" }),
@@ -340,7 +340,7 @@ function de({ edit: t, onClose: o, onSaved: r }) {
           {
             type: "checkbox",
             checked: !!u.privacy_mode,
-            onChange: (l) => b((w) => ({ ...w, privacy_mode: l.target.checked })),
+            onChange: (l) => x((w) => ({ ...w, privacy_mode: l.target.checked })),
             className: "mt-0.5"
           }
         ),
@@ -395,124 +395,117 @@ function de({ edit: t, onClose: o, onSaved: r }) {
   ] });
 }
 function me({ onSwitch: t }) {
-  const { get: o } = D(), [r, n] = y([]), [d, u] = y({}), [b, x] = y(null), a = $(() => {
+  const { get: o } = D(), [r, n] = y([]), [d, u] = y({}), [x, b] = y(null), a = $(() => {
     o("/instances").then((i) => n(i.instances ?? [])).catch(() => n([])), o("/instances/status").then((i) => u(i && i.statuses ? i.statuses : i ?? {})).catch(() => u({}));
   }, [o]);
-  return k(a, [a]), /* @__PURE__ */ e(
-    "div",
-    {
-      className: "flex flex-col " + (b ? "" : "h-full overflow-hidden"),
-      style: b ? void 0 : { maxHeight: "250px", height: "100%" },
-      children: /* @__PURE__ */ s(F, { children: [
-        /* @__PURE__ */ s("div", { className: "flex items-center justify-between", children: [
-          /* @__PURE__ */ e("div", { className: "flex items-center gap-2", children: /* @__PURE__ */ s(M, { children: [
-            "Instances ",
-            /* @__PURE__ */ e(j, { count: r.length })
-          ] }) }),
-          !b && /* @__PURE__ */ s("div", { className: "group relative", style: { marginTop: "-20px" }, children: [
-            /* @__PURE__ */ e(
-              "button",
-              {
-                onClick: () => x({}),
-                "aria-label": "Register an instance",
-                className: "flex h-6 w-6 items-center justify-center rounded border border-border hover:bg-muted/20",
-                children: /* @__PURE__ */ e(se, { size: 14 })
-              }
-            ),
-            /* @__PURE__ */ e("span", { className: "pointer-events-none absolute right-0 top-full mt-1 whitespace-nowrap rounded bg-black/80 px-2 py-1 text-[11px] text-white opacity-0 transition-opacity group-hover:opacity-100", children: "Register an instance" })
-          ] })
-        ] }),
-        b ? /* @__PURE__ */ e(
-          de,
+  return k(a, [a]), /* @__PURE__ */ s(F, { children: [
+    /* @__PURE__ */ s("div", { className: "flex items-center justify-between", children: [
+      /* @__PURE__ */ e("div", { className: "flex items-center gap-2", children: /* @__PURE__ */ s(M, { children: [
+        "Instances ",
+        /* @__PURE__ */ e(j, { count: r.length })
+      ] }) }),
+      !x && /* @__PURE__ */ s("div", { className: "group relative", style: { marginTop: "-20px" }, children: [
+        /* @__PURE__ */ e(
+          "button",
           {
-            edit: "id" in b ? b : null,
-            onClose: () => x(null),
-            onSaved: () => {
-              a(), t == null || t();
-            }
+            onClick: () => b({}),
+            "aria-label": "Register an instance",
+            className: "flex h-6 w-6 items-center justify-center rounded border border-border hover:bg-muted/20",
+            children: /* @__PURE__ */ e(se, { size: 14 })
           }
-        ) : r.length === 0 ? /* @__PURE__ */ e("p", { className: "text-sm text-muted", children: "No instances registered yet." }) : /* @__PURE__ */ e("ul", { className: "max-h-40 divide-y divide-border overflow-y-auto snd-scroll", children: r.map((i) => {
-          var c, f;
-          return /* @__PURE__ */ s("li", { className: "flex items-center justify-between py-2", children: [
-            /* @__PURE__ */ s(
-              "button",
-              {
-                onClick: () => {
-                  var m, h;
-                  return x({ id: i.id, name: i.name, url: i.url, active: i.active, auth_kind: (m = i.auth) == null ? void 0 : m.kind, client_id: (h = i.auth) == null ? void 0 : h.client_id, secret_masked: i.secret_masked, tester_username: i.tester_username, tester_password_masked: i.tester_password_masked, permissions: i.permissions, evidence_path: i.evidence_path, privacy_mode: i.privacy_mode });
-                },
-                className: "min-w-0 flex-1 text-left hover:opacity-80",
-                title: "Edit this instance",
-                children: [
-                  /* @__PURE__ */ s("div", { className: "flex items-center gap-2", children: [
-                    /* @__PURE__ */ e(ce, { state: (c = d[i.id]) == null ? void 0 : c.state, message: (f = d[i.id]) == null ? void 0 : f.message }),
-                    /* @__PURE__ */ e("span", { className: "font-medium", children: i.name }),
-                    i.active && /* @__PURE__ */ e("span", { className: "rounded-full bg-blue-500/15 px-2 py-0.5 text-[10px] font-medium text-blue-400", children: "ACTIVE" })
-                  ] }),
-                  /* @__PURE__ */ e("div", { className: "truncate text-xs text-muted", children: i.url })
-                ]
-              }
-            ),
-            /* @__PURE__ */ e("div", { className: "flex items-center gap-3", children: /* @__PURE__ */ e(le, { perms: i.permissions }) })
-          ] }, i.id);
-        }) })
+        ),
+        /* @__PURE__ */ e("span", { className: "pointer-events-none absolute right-0 top-full mt-1 whitespace-nowrap rounded bg-black/80 px-2 py-1 text-[11px] text-white opacity-0 transition-opacity group-hover:opacity-100", children: "Register an instance" })
       ] })
-    }
-  );
+    ] }),
+    x ? /* @__PURE__ */ e(
+      de,
+      {
+        edit: "id" in x ? x : null,
+        onClose: () => b(null),
+        onSaved: () => {
+          a(), t == null || t();
+        }
+      }
+    ) : r.length === 0 ? /* @__PURE__ */ e("p", { className: "text-sm text-muted", children: "No instances registered yet." }) : /* @__PURE__ */ e("ul", { className: "max-h-40 divide-y divide-border overflow-y-auto snd-scroll", children: r.map((i) => {
+      var c, f;
+      return /* @__PURE__ */ s("li", { className: "flex items-center justify-between py-2", children: [
+        /* @__PURE__ */ s(
+          "button",
+          {
+            onClick: () => {
+              var m, h;
+              return b({ id: i.id, name: i.name, url: i.url, active: i.active, auth_kind: (m = i.auth) == null ? void 0 : m.kind, client_id: (h = i.auth) == null ? void 0 : h.client_id, secret_masked: i.secret_masked, tester_username: i.tester_username, tester_password_masked: i.tester_password_masked, permissions: i.permissions, evidence_path: i.evidence_path, privacy_mode: i.privacy_mode });
+            },
+            className: "min-w-0 flex-1 text-left hover:opacity-80",
+            title: "Edit this instance",
+            children: [
+              /* @__PURE__ */ s("div", { className: "flex items-center gap-2", children: [
+                /* @__PURE__ */ e(ce, { state: (c = d[i.id]) == null ? void 0 : c.state, message: (f = d[i.id]) == null ? void 0 : f.message }),
+                /* @__PURE__ */ e("span", { className: "font-medium", children: i.name }),
+                i.active && /* @__PURE__ */ e("span", { className: "rounded-full bg-blue-500/15 px-2 py-0.5 text-[10px] font-medium text-blue-400", children: "ACTIVE" })
+              ] }),
+              /* @__PURE__ */ e("div", { className: "truncate text-xs text-muted", children: i.url })
+            ]
+          }
+        ),
+        /* @__PURE__ */ e("div", { className: "flex items-center gap-3", children: /* @__PURE__ */ e(le, { perms: i.permissions }) })
+      ] }, i.id);
+    }) })
+  ] });
 }
 function ue() {
   const { get: t } = D(), o = K(), r = re(), n = ae(), [d, u] = y([]);
   k(() => {
-    t("/agents").then((x) => u(x.agents ?? [])).catch(() => u([]));
+    t("/agents").then((b) => u(b.agents ?? [])).catch(() => u([]));
   }, [t]);
-  const b = $(
-    async (x) => {
+  const x = $(
+    async (b) => {
       window.__mc_chat_launch = {
-        agent: x,
+        agent: b,
         ts: Date.now()
       };
       try {
-        const a = await o.post("/api/chat/slots", { agent: x }), i = (a == null ? void 0 : a.key) ?? (a == null ? void 0 : a.id);
+        const a = await o.post("/api/chat/slots", { agent: b }), i = (a == null ? void 0 : a.key) ?? (a == null ? void 0 : a.id);
         if (i) {
           r("/chat?slot=" + encodeURIComponent(i));
           return;
         }
       } catch {
       }
-      n.openChat({ agent: x });
+      n.openChat({ agent: b });
     },
     [o, r, n]
   );
-  return /* @__PURE__ */ e("div", { className: "flex h-full flex-col overflow-hidden", style: { maxHeight: "250px", height: "100%" }, children: /* @__PURE__ */ s(F, { children: [
+  return /* @__PURE__ */ s(F, { children: [
     /* @__PURE__ */ e("div", { className: "flex items-center gap-2", children: /* @__PURE__ */ s(M, { children: [
       "Agents ",
       /* @__PURE__ */ e(j, { count: d.length })
     ] }) }),
-    d.length === 0 ? /* @__PURE__ */ e("p", { className: "text-sm text-muted", children: "No agents bundled with this app." }) : /* @__PURE__ */ e("ul", { className: "max-h-40 space-y-2 overflow-y-auto snd-scroll", children: d.map((x) => /* @__PURE__ */ s(
+    d.length === 0 ? /* @__PURE__ */ e("p", { className: "text-sm text-muted", children: "No agents bundled with this app." }) : /* @__PURE__ */ e("ul", { className: "max-h-40 space-y-2 overflow-y-auto snd-scroll", children: d.map((b) => /* @__PURE__ */ s(
       "li",
       {
         className: "flex items-center gap-3 rounded-md border border-border/50 px-3 py-2",
         children: [
           /* @__PURE__ */ e("div", { className: "min-w-0 flex-1", children: /* @__PURE__ */ s("div", { className: "flex items-center gap-2", children: [
-            /* @__PURE__ */ e("span", { className: "font-mono text-sm", children: x.name }),
-            /* @__PURE__ */ e(pe, { capability: x.capability })
+            /* @__PURE__ */ e("span", { className: "font-mono text-sm", children: b.name }),
+            /* @__PURE__ */ e(pe, { capability: b.capability })
           ] }) }),
           /* @__PURE__ */ e(
             "button",
             {
               type: "button",
-              title: `Start a chat with ${x.name}`,
-              "aria-label": `Start a chat with ${x.name}`,
-              onClick: () => b(x.name),
+              title: `Start a chat with ${b.name}`,
+              "aria-label": `Start a chat with ${b.name}`,
+              onClick: () => x(b.name),
               className: "inline-flex shrink-0 items-center justify-center rounded-md border border-border p-1.5 text-muted transition-colors hover:bg-muted/20 hover:text-foreground",
               children: /* @__PURE__ */ e(ne, { className: "h-4 w-4" })
             }
           )
         ]
       },
-      x.name
+      b.name
     )) })
-  ] }) });
+  ] });
 }
 function pe({ capability: t }) {
   const o = t === "write-capable";
@@ -526,12 +519,12 @@ function pe({ capability: t }) {
 }
 const O = 1920, T = 1080, he = 0.75;
 function J({ sessionId: t }) {
-  const o = I(null), r = I(null), n = I(null), d = I(0), u = I(!1), b = I({ x: 0, y: 0, opacity: 0, animFrame: null }), x = $((c, f) => {
+  const o = I(null), r = I(null), n = I(null), d = I(0), u = I(!1), x = I({ x: 0, y: 0, opacity: 0, animFrame: null }), b = $((c, f) => {
     const m = r.current;
     if (!m) return;
     const h = m.getContext("2d");
     if (!h) return;
-    const g = b.current;
+    const g = x.current;
     g.x = c, g.y = f, g.opacity = 1, g.animFrame !== null && cancelAnimationFrame(g.animFrame);
     const v = () => {
       g.opacity = Math.max(0, g.opacity - 0.04), h.clearRect(0, 0, O, T), g.opacity > 0 ? (h.save(), h.globalAlpha = g.opacity, h.beginPath(), h.arc(g.x, g.y, 14, 0, Math.PI * 2), h.strokeStyle = "#3b82f6", h.lineWidth = 2, h.stroke(), h.beginPath(), h.arc(g.x, g.y, 6, 0, Math.PI * 2), h.fillStyle = "rgba(59,130,246,0.7)", h.fill(), h.restore(), g.animFrame = requestAnimationFrame(v)) : (g.animFrame = null, h.clearRect(0, 0, O, T));
@@ -559,7 +552,7 @@ function J({ sessionId: t }) {
             const N = p.getContext("2d");
             N == null || N.drawImage(S, 0, 0);
           }, S.src = `data:image/jpeg;base64,${v.data}`;
-        } else v.type === "cursor" ? x(v.x, v.y) : v.type === "end" && (u.current = !0, (g = n.current) == null || g.close());
+        } else v.type === "cursor" ? b(v.x, v.y) : v.type === "end" && (u.current = !0, (g = n.current) == null || g.close());
       } catch {
       }
     }, f.onclose = (h) => {
@@ -569,11 +562,11 @@ function J({ sessionId: t }) {
       }
       d.current < 3 && (d.current++, setTimeout(a, 1e3));
     }, f.onerror = () => f.close();
-  }, [t, x]);
+  }, [t, b]);
   k(() => (u.current = !1, a(), () => {
     var f;
     u.current = !0, (f = n.current) == null || f.close();
-    const c = b.current;
+    const c = x.current;
     c.animFrame !== null && cancelAnimationFrame(c.animFrame);
   }), [a]);
   const i = Math.floor(O * he);
@@ -630,9 +623,9 @@ function xe({ status: t }) {
   return /* @__PURE__ */ e("span", { className: `inline-block w-2 h-2 rounded-full ${t === "active" ? "bg-green-500" : t === "idle" ? "bg-yellow-500" : "bg-gray-400"} mr-1`, title: t });
 }
 function fe() {
-  const { get: t } = D(), [o, r] = y([]), [n, d] = y(null), [u, b] = y(/* @__PURE__ */ new Set());
+  const { get: t } = D(), [o, r] = y([]), [n, d] = y(null), [u, x] = y(/* @__PURE__ */ new Set());
   I(null);
-  const [x, a] = y(0);
+  const [b, a] = y(0);
   k(() => {
     const c = () => {
       t("/browser/sessions").then((m) => {
@@ -648,12 +641,12 @@ function fe() {
     return () => clearInterval(c);
   }, []);
   const i = async (c) => {
-    b((f) => new Set(f).add(c));
+    x((f) => new Set(f).add(c));
     try {
       await fetch(`/api/apps/servicenow/browser/sessions/${c}`, { method: "DELETE" }), r((f) => f.filter((m) => m.session_id !== c)), n === c && d(null);
     } catch {
     }
-    b((f) => {
+    x((f) => {
       const m = new Set(f);
       return m.delete(c), m;
     });
@@ -732,7 +725,7 @@ function W(t) {
 function ve({ dir: t }) {
   const { get: o } = D(), [r, n] = y([]), [d, u] = y(null);
   return k(() => {
-    o(`/browser/sessions/screenshots?dir=${encodeURIComponent(t)}`).then((b) => n((b == null ? void 0 : b.files) ?? [])).catch(() => n([]));
+    o(`/browser/sessions/screenshots?dir=${encodeURIComponent(t)}`).then((x) => n((x == null ? void 0 : x.files) ?? [])).catch(() => n([]));
   }, [t]), r.length === 0 ? /* @__PURE__ */ e("p", { className: "text-xs text-muted p-2", children: "No screenshots found in this session folder." }) : /* @__PURE__ */ s("div", { className: "p-2", children: [
     d && /* @__PURE__ */ e("div", { className: "mb-2", children: /* @__PURE__ */ e(
       "img",
@@ -743,25 +736,25 @@ function ve({ dir: t }) {
         style: { maxHeight: 400 }
       }
     ) }),
-    /* @__PURE__ */ e("div", { className: "flex flex-wrap gap-1", children: r.map((b) => /* @__PURE__ */ e(
+    /* @__PURE__ */ e("div", { className: "flex flex-wrap gap-1", children: r.map((x) => /* @__PURE__ */ e(
       "img",
       {
-        src: W(b),
+        src: W(x),
         alt: "thumb",
-        onClick: () => u(b === d ? null : b),
-        className: `h-16 w-24 object-cover rounded border cursor-pointer transition-opacity ${b === d ? "border-blue-500 opacity-100" : "border-border opacity-70 hover:opacity-100"}`
+        onClick: () => u(x === d ? null : x),
+        className: `h-16 w-24 object-cover rounded border cursor-pointer transition-opacity ${x === d ? "border-blue-500 opacity-100" : "border-border opacity-70 hover:opacity-100"}`
       },
-      b
+      x
     )) })
   ] });
 }
 function Ne() {
-  const { get: t } = D(), [o, r] = y([]), [n, d] = y(null), [u, b] = y(null);
+  const { get: t } = D(), [o, r] = y([]), [n, d] = y(null), [u, x] = y(null);
   k(() => {
     t("/browser/sessions/history").then((a) => r((a == null ? void 0 : a.sessions) ?? [])).catch(() => r([]));
   }, []);
-  const x = (a, i) => {
-    n === a && u === i ? (d(null), b(null)) : (d(a), b(i));
+  const b = (a, i) => {
+    n === a && u === i ? (d(null), x(null)) : (d(a), x(i));
   };
   return /* @__PURE__ */ s(F, { children: [
     /* @__PURE__ */ e("div", { className: "flex items-center justify-between mb-2", children: /* @__PURE__ */ s(M, { children: [
@@ -773,7 +766,7 @@ function Ne() {
         "button",
         {
           onClick: () => {
-            d(null), b(null);
+            d(null), x(null);
           },
           className: "self-start mb-1 px-2 py-0.5 rounded text-xs bg-muted/20 hover:bg-muted/40 transition-colors",
           children: "← Back to all sessions"
@@ -793,7 +786,7 @@ function Ne() {
             a.video_path && /* @__PURE__ */ e(
               "button",
               {
-                onClick: () => x(a.session_id, "video"),
+                onClick: () => b(a.session_id, "video"),
                 className: `px-2 py-0.5 rounded text-xs transition-colors ${n === a.session_id && u === "video" ? "bg-blue-500/20 text-blue-400" : "bg-muted/20 hover:bg-muted/40"}`,
                 title: "Play session recording",
                 children: "🎬"
@@ -802,7 +795,7 @@ function Ne() {
             a.screenshot_dir && /* @__PURE__ */ e(
               "button",
               {
-                onClick: () => x(a.session_id, "screenshots"),
+                onClick: () => b(a.session_id, "screenshots"),
                 className: `px-2 py-0.5 rounded text-xs transition-colors ${n === a.session_id && u === "screenshots" ? "bg-blue-500/20 text-blue-400" : "bg-muted/20 hover:bg-muted/40"}`,
                 title: "View screenshots",
                 children: "📸"
@@ -825,9 +818,9 @@ function Ne() {
 }
 const we = ["", "create", "update", "delete"], _e = ["", "success", "failure"];
 function ke({ reloadKey: t }) {
-  const { get: o } = D(), [r, n] = y([]), [d, u] = y(""), [b, x] = y(""), [a, i] = y(""), [c, f] = y(""), [m, h] = y(""), [g, v] = y(null), S = $(() => {
+  const { get: o } = D(), [r, n] = y([]), [d, u] = y(""), [x, b] = y(""), [a, i] = y(""), [c, f] = y(""), [m, h] = y(""), [g, v] = y(null), S = $(() => {
     const p = new URLSearchParams();
-    if (d && p.set("op", d), b && p.set("outcome", b), a && p.set("table", a), c) {
+    if (d && p.set("op", d), x && p.set("outcome", x), a && p.set("table", a), c) {
       const N = Date.parse(c + "T00:00:00");
       Number.isNaN(N) || p.set("since", String(Math.floor(N / 1e3)));
     }
@@ -840,7 +833,7 @@ function ke({ reloadKey: t }) {
     }).catch(() => {
       n([]), v(null);
     });
-  }, [o, d, b, a, c, m]);
+  }, [o, d, x, a, c, m]);
   return k(S, [S, t]), /* @__PURE__ */ s(F, { children: [
     /* @__PURE__ */ s(M, { children: [
       "Activity log ",
@@ -848,7 +841,7 @@ function ke({ reloadKey: t }) {
     ] }),
     /* @__PURE__ */ s("div", { className: "mb-3 flex flex-wrap items-center gap-2 text-xs", children: [
       /* @__PURE__ */ e("select", { value: d, onChange: (p) => u(p.target.value), className: "rounded border border-border bg-transparent px-2 py-1", children: we.map((p) => /* @__PURE__ */ e("option", { value: p, children: p || "all ops" }, p)) }),
-      /* @__PURE__ */ e("select", { value: b, onChange: (p) => x(p.target.value), className: "rounded border border-border bg-transparent px-2 py-1", children: _e.map((p) => /* @__PURE__ */ e("option", { value: p, children: p || "all outcomes" }, p)) }),
+      /* @__PURE__ */ e("select", { value: x, onChange: (p) => b(p.target.value), className: "rounded border border-border bg-transparent px-2 py-1", children: _e.map((p) => /* @__PURE__ */ e("option", { value: p, children: p || "all outcomes" }, p)) }),
       /* @__PURE__ */ e(
         "input",
         {
@@ -920,8 +913,8 @@ function ke({ reloadKey: t }) {
                 /* @__PURE__ */ e("td", { className: "py-1 pr-3", children: p.instance }),
                 /* @__PURE__ */ e("td", { className: "py-1 pr-3 font-mono", children: p.op }),
                 /* @__PURE__ */ e("td", { className: "py-1 pr-3 font-mono", children: p.table }),
-                /* @__PURE__ */ e("td", { className: "py-1 pr-3 font-mono", children: q(p.scope) }),
-                /* @__PURE__ */ e("td", { className: "py-1 pr-3 font-mono", children: q(p.update_set) }),
+                /* @__PURE__ */ e("td", { className: "py-1 pr-3 font-mono", children: H(p.scope) }),
+                /* @__PURE__ */ e("td", { className: "py-1 pr-3 font-mono", children: H(p.update_set) }),
                 /* @__PURE__ */ e("td", { className: "py-1 pr-3", children: /* @__PURE__ */ e(oe, { ok: p.outcome === "success", label: p.outcome }) })
               ]
             },
@@ -947,7 +940,7 @@ function ke({ reloadKey: t }) {
 function Se(t) {
   return t ? new Date(t * 1e3).toLocaleString() : "—";
 }
-function q(t) {
+function H(t) {
   return t ? t.slice(0, 8) + "…" : "—";
 }
 function Ce(t) {
@@ -959,13 +952,13 @@ function Ce(t) {
 }
 const B = 12;
 function z({ label: t, value: o }) {
-  const [r, n] = y(""), [d, u] = y(!1), x = Ce(o).split(`
-`), a = r.trim().toLowerCase(), i = a ? x.map((m, h) => ({ line: m, n: h + 1 })).filter((m) => m.line.toLowerCase().includes(a)) : x.map((m, h) => ({ line: m, n: h + 1 })), c = d || a ? i : i.slice(0, B), f = !d && !a && i.length > B;
+  const [r, n] = y(""), [d, u] = y(!1), b = Ce(o).split(`
+`), a = r.trim().toLowerCase(), i = a ? b.map((m, h) => ({ line: m, n: h + 1 })).filter((m) => m.line.toLowerCase().includes(a)) : b.map((m, h) => ({ line: m, n: h + 1 })), c = d || a ? i : i.slice(0, B), f = !d && !a && i.length > B;
   return /* @__PURE__ */ s("div", { className: "rounded border border-border/50 bg-background/50", children: [
     /* @__PURE__ */ s("div", { className: "flex items-center gap-2 border-b border-border/40 px-2 py-1 text-[11px]", children: [
       /* @__PURE__ */ e("span", { className: "text-muted", children: t }),
       /* @__PURE__ */ s("span", { className: "text-muted/60", children: [
-        x.length,
+        b.length,
         " lines"
       ] }),
       /* @__PURE__ */ e(
@@ -1022,9 +1015,9 @@ const G = "snd:open-session";
 function Re() {
   const [t, o] = y(0), [r, n] = y(null), d = () => o((u) => u + 1);
   return k(() => {
-    const u = (b) => {
-      const x = b.detail;
-      x && n(x);
+    const u = (x) => {
+      const b = x.detail;
+      b && n(b);
     };
     return window.addEventListener(G, u), () => window.removeEventListener(G, u);
   }, []), r ? /* @__PURE__ */ s("div", { style: {
@@ -1090,7 +1083,7 @@ function Re() {
       }
     ),
     /* @__PURE__ */ s("div", { className: "px-6 pb-8 overflow-y-auto flex-1 min-h-0 space-y-4 snd-scroll", children: [
-      /* @__PURE__ */ s("div", { className: "grid grid-cols-1 items-stretch gap-4 md:grid-cols-2", children: [
+      /* @__PURE__ */ s("div", { className: "grid grid-cols-1 gap-4 md:grid-cols-2", children: [
         /* @__PURE__ */ e(me, { onSwitch: d }),
         /* @__PURE__ */ e(ue, {})
       ] }),
