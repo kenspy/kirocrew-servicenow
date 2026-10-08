@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/kirocrew_servicenow_0.png" alt="ServiceNow dashboard — instances, agents, sessions, and the instance-tagged activity log" width="100%">
+</p>
+
 # ServiceNow
 
 ![version](https://img.shields.io/badge/version-0.2.0-blue)
@@ -11,12 +15,6 @@
 A Kiro Crew app that turns a ServiceNow instance into a first-class development target. It reads the instance deeply, plans changes as an approved spec, builds them through both the Table/scoped-record API and a real logged-in browser (Flow Designer, spoke wizards, UI-only steps), and independently verifies the result — all under per-instance CRUD permissions and an instance-tagged audit log.
 
 > ServiceNow® is a registered trademark of ServiceNow, Inc. This app is an independent integration and is not affiliated with, endorsed by, or sponsored by ServiceNow, Inc.
-
----
-
-<p align="center">
-  <img src="assets/kirocrew_servicenow_0.png" alt="ServiceNow dashboard — instances, agents, sessions, and the instance-tagged activity log" width="900">
-</p>
 
 ---
 
