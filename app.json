@@ -5,6 +5,11 @@
   "description": "Develop ServiceNow integrations end to end \u2014 read the instance, plan the change as a spec, build it across an API lane (sn_* tools + a scoped-create provisioner) and a browser lane (Playwright for Flow Designer / spoke wizard / UI test), and verify it. Multi-instance with per-op CRUD permissions and an instance-tagged activity log.",
   "author": "markensongilles",
   "iconPath": "assets/icon.png",
+  "heroImage": "/app-assets/servicenow/kirocrew_servicenow_0.png",
+  "heroImageDark": "/app-assets/servicenow/kirocrew_servicenow_0.png",
+  "screenshots": [
+    "/app-assets/servicenow/kirocrew_servicenow_0.png"
+  ],
   "tags": [
     "servicenow",
     "integrations",
