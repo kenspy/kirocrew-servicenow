@@ -946,47 +946,113 @@ def _docs_dir():
     return os.path.join(app_dir, "docs")
 
 
-def _doc_title(path):
-    """First ``# Heading`` in a markdown file, else the file stem titled."""
+# A doc may begin with an HTML-comment frontmatter block carrying grouping
+# metadata, e.g.:
+#   <!--
+#   group: Getting started
+#   order: 2
+#   -->
+# The block is parsed for group/order and STRIPPED from the body before it is
+# served, so it never renders in the modal.
+_FRONTMATTER_RE = re.compile(r"^\s*<!--(.*?)-->\s*", re.DOTALL)
+
+
+def _parse_frontmatter(text):
+    """Return (meta_dict, body) splitting an optional leading comment block.
+
+    meta_dict carries ``group`` (str) and ``order`` (int, default 999). When no
+    frontmatter is present, meta is empty and body is the text unchanged.
+    """
+    meta = {}
+    body = text
+    m = _FRONTMATTER_RE.match(text)
+    if m:
+        for line in m.group(1).splitlines():
+            if ":" not in line:
+                continue
+            k, _, v = line.partition(":")
+            meta[k.strip().lower()] = v.strip()
+        body = text[m.end():]
+    out = {"group": meta.get("group", ""), "order": 999}
+    try:
+        out["order"] = int(meta.get("order", "999"))
+    except (TypeError, ValueError):
+        out["order"] = 999
+    return out, body
+
+
+def _read_doc(path):
+    """Read a doc file, returning (title, group, order, body) or None on error.
+
+    title is the first ``# Heading`` of the body (after frontmatter is stripped),
+    falling back to a prettified slug by the caller.
+    """
     try:
         with open(path, "r", encoding="utf-8") as fh:
-            for line in fh:
-                m = line.strip()
-                if m.startswith("# "):
-                    return m[2:].strip()
+            raw = fh.read()
     except OSError:
-        pass
-    return None
+        return None
+    meta, body = _parse_frontmatter(raw)
+    title = None
+    for line in body.splitlines():
+        s = line.strip()
+        if s.startswith("# "):
+            title = s[2:].strip()
+            break
+    return title, meta["group"], meta["order"], body
 
 
 async def list_docs(request, ctx):
-    """List the how-to docs in ``docs/`` as [{slug, title}], title-sorted.
+    """List the how-to docs in ``docs/`` as [{slug, title, group, order}].
 
-    Slug is the filename stem (no ``.md``); title is the doc's first H1,
-    falling back to a prettified slug. The UI's docs modal uses this for its
-    left-nav; it then fetches each doc's body from ``/docs/{slug}``.
+    Slug is the filename stem (no ``.md``); title is the doc's first H1 (after
+    the frontmatter block is stripped), falling back to a prettified slug.
+    ``group`` + ``order`` come from each doc's frontmatter and drive the modal's
+    grouped-accordion left-nav. Entries are returned sorted by group order (the
+    smallest order within a group), then by per-doc order, then title — so the
+    UI can render groups and items in a stable, author-controlled sequence.
     """
     docs_dir = _docs_dir()
     out = []
     try:
-        for name in os.listdir(docs_dir):
-            if not name.endswith(".md"):
-                continue
-            slug = name[:-3]
-            title = _doc_title(os.path.join(docs_dir, name)) or slug.replace("-", " ").title()
-            out.append({"slug": slug, "title": title})
+        names = os.listdir(docs_dir)
     except OSError:
-        pass
-    out.sort(key=lambda d: d["title"].lower())
+        names = []
+    for name in names:
+        if not name.endswith(".md"):
+            continue
+        slug = name[:-3]
+        info = _read_doc(os.path.join(docs_dir, name))
+        if info is None:
+            continue
+        title, group, order, _body = info
+        out.append({
+            "slug": slug,
+            "title": title or slug.replace("-", " ").title(),
+            "group": group,
+            "order": order,
+        })
+    # Order groups by their smallest per-doc order so the author controls group
+    # sequence via the first doc; the group label is a secondary key so a group
+    # never splits when two groups share the same smallest order (otherwise a
+    # per-doc order tie would interleave them). Items within a group sort by
+    # order then title.
+    group_rank = {}
+    for d in out:
+        g = d["group"]
+        group_rank[g] = min(group_rank.get(g, 10**9), d["order"])
+    out.sort(key=lambda d: (group_rank.get(d["group"], 10**9), d["group"], d["order"], d["title"].lower()))
     return _json({"docs": out})
 
 
 async def get_doc(request, ctx):
-    """Serve one how-to doc's markdown by slug, as JSON.
+    """Serve one how-to doc's markdown by slug, as JSON (frontmatter stripped).
 
     The slug is validated to a bare ``[A-Za-z0-9_-]`` stem and the resolved
     path is confirmed to sit inside ``docs/`` before reading — so a crafted
-    slug (``..`` / absolute path / separators) cannot escape the folder.
+    slug (``..`` / absolute path / separators) cannot escape the folder. The
+    leading frontmatter comment block is removed so only the renderable body is
+    returned.
     """
     slug = request.match_info.get("slug", "")
     if not re.fullmatch(r"[A-Za-z0-9_-]+", slug or ""):
@@ -997,7 +1063,8 @@ async def get_doc(request, ctx):
         return _json({"error": "not found"}, status=404)
     try:
         with open(path, "r", encoding="utf-8") as fh:
-            return _json({"slug": slug, "markdown": fh.read()})
+            _meta, body = _parse_frontmatter(fh.read())
+            return _json({"slug": slug, "markdown": body})
     except OSError:
         return _json({"error": "not found"}, status=404)
 

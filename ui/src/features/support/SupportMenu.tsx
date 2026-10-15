@@ -366,7 +366,7 @@ function ChangelogModal({
 
 // ── Docs (how-tos) ─────────────────────────────────────────────────────────
 
-type DocEntry = { slug: string; title: string }
+type DocEntry = { slug: string; title: string; group?: string; order?: number }
 
 // Minimal markdown renderer for how-to docs. Covers the common subset:
 // headings (#..###), paragraphs, unordered + ordered lists, fenced code
@@ -556,6 +556,8 @@ function DocsModal({ onClose }: { onClose: () => void }) {
   const [body, setBody] = useState<string | null>(null)
   const [listError, setListError] = useState<string | null>(null)
   const [bodyError, setBodyError] = useState<string | null>(null)
+  // Which accordion groups are expanded (by group label).
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -565,7 +567,9 @@ function DocsModal({ onClose }: { onClose: () => void }) {
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  // Load the doc list; auto-select the first entry.
+  // Load the doc list; expand the first group and auto-select its first doc.
+  // The backend already returns entries sorted by group order, then per-doc
+  // order, then title — so insertion order here is the intended sequence.
   useEffect(() => {
     let alive = true
     get('/docs')
@@ -573,7 +577,11 @@ function DocsModal({ onClose }: { onClose: () => void }) {
         if (!alive) return
         const docs = r?.docs || []
         setList(docs)
-        if (docs.length) setActive(docs[0].slug)
+        if (docs.length) {
+          setActive(docs[0].slug)
+          const firstGroup = docs[0].group || ''
+          setOpenGroups({ [firstGroup]: true })
+        }
       })
       .catch(() => alive && setListError('Could not load the docs list.'))
     return () => {
@@ -597,6 +605,23 @@ function DocsModal({ onClose }: { onClose: () => void }) {
       alive = false
     }
   }, [active, get])
+
+  // Group the flat list into [groupLabel, docs[]] preserving the backend's
+  // already-sorted order (first-seen group order; items in listed order).
+  const groups: { label: string; docs: DocEntry[] }[] = []
+  if (list) {
+    const index: Record<string, DocEntry[]> = {}
+    for (const d of list) {
+      const g = d.group || ''
+      if (!index[g]) {
+        index[g] = []
+        groups.push({ label: g, docs: index[g] })
+      }
+      index[g].push(d)
+    }
+  }
+  const toggleGroup = (label: string) =>
+    setOpenGroups((o) => ({ ...o, [label]: !o[label] }))
 
   return (
     <div
@@ -625,8 +650,8 @@ function DocsModal({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="flex min-h-0 flex-1">
-          {/* Left nav */}
-          <nav className="w-48 shrink-0 overflow-y-auto border-r border-border p-2">
+          {/* Left nav — grouped accordion */}
+          <nav className="w-56 shrink-0 overflow-y-auto border-r border-border p-2 snd-scroll">
             {listError && <p className="px-2 py-1 text-xs text-red-400">{listError}</p>}
             {!listError && list === null && (
               <p className="px-2 py-1 text-xs text-muted">Loading…</p>
@@ -634,26 +659,56 @@ function DocsModal({ onClose }: { onClose: () => void }) {
             {!listError && list !== null && list.length === 0 && (
               <p className="px-2 py-1 text-xs text-muted">No docs yet.</p>
             )}
-            {list?.map((d) => (
-              <button
-                key={d.slug}
-                type="button"
-                onClick={() => setActive(d.slug)}
-                className={
-                  'mb-0.5 block w-full truncate rounded px-2 py-1.5 text-left text-sm transition-colors ' +
-                  (d.slug === active
-                    ? 'bg-muted/40 font-medium text-foreground'
-                    : 'text-muted hover:bg-muted/20 hover:text-foreground')
-                }
-                title={d.title}
-              >
-                {d.title}
-              </button>
-            ))}
+            {groups.map((grp) => {
+              // A group with no label (ungrouped docs) renders its items flat,
+              // without an accordion header.
+              if (!grp.label) {
+                return grp.docs.map((d) => (
+                  <DocNavItem
+                    key={d.slug}
+                    doc={d}
+                    active={d.slug === active}
+                    onSelect={() => setActive(d.slug)}
+                  />
+                ))
+              }
+              const expanded = !!openGroups[grp.label]
+              return (
+                <div key={grp.label} className="mb-1">
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(grp.label)}
+                    aria-expanded={expanded}
+                    className="flex w-full items-center gap-1.5 rounded px-2 py-1.5 text-left text-xs font-semibold uppercase tracking-wide text-muted transition-colors hover:bg-muted/20 hover:text-foreground"
+                  >
+                    <span
+                      className="inline-block transition-transform"
+                      style={{ transform: expanded ? 'rotate(90deg)' : 'none' }}
+                      aria-hidden
+                    >
+                      ▸
+                    </span>
+                    <span className="truncate">{grp.label}</span>
+                  </button>
+                  {expanded && (
+                    <div className="mt-0.5 ml-2 border-l border-border pl-1">
+                      {grp.docs.map((d) => (
+                        <DocNavItem
+                          key={d.slug}
+                          doc={d}
+                          active={d.slug === active}
+                          onSelect={() => setActive(d.slug)}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
           </nav>
 
           {/* Content */}
-          <div className="min-w-0 flex-1 overflow-y-auto p-5">
+          <div className="min-w-0 flex-1 overflow-y-auto p-5 snd-scroll">
             {bodyError && <p className="text-sm text-red-400">{bodyError}</p>}
             {!bodyError && active && body === null && (
               <p className="text-sm text-muted">Loading…</p>
@@ -668,5 +723,32 @@ function DocsModal({ onClose }: { onClose: () => void }) {
         </div>
       </div>
     </div>
+  )
+}
+
+// A single doc entry in the left-nav (shared by grouped + ungrouped render).
+function DocNavItem({
+  doc,
+  active,
+  onSelect,
+}: {
+  doc: DocEntry
+  active: boolean
+  onSelect: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className={
+        'mb-0.5 block w-full truncate rounded px-2 py-1.5 text-left text-sm transition-colors ' +
+        (active
+          ? 'bg-muted/40 font-medium text-foreground'
+          : 'text-muted hover:bg-muted/20 hover:text-foreground')
+      }
+      title={doc.title}
+    >
+      {doc.title}
+    </button>
   )
 }
