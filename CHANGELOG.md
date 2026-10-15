@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **In-app docs** — the header support menu's **Docs** item opens a two-pane modal (left-nav list of how-tos + rendered markdown) served from a repo-root `docs/` folder via `GET /docs` and `GET /docs/{slug}`. The left nav is a grouped **accordion**: docs carry `group` + `order` frontmatter and the backend returns them grouped and ordered. Seeded with a *Getting started* group (Instances, Agents, Active Sessions, Saved Sessions, Activity log) and an *Instance* group (Connection, Impersonator, Settings) walking through each dashboard card and the instance editor's tabs.
 - **Support menu** (ported into source) — a header support button with Docs/About, an About panel (description, author, repository, disclaimer) and a Version → changelog popup.
 
+### Fixed
+- **Instance status showed `AuthError` on every instance** when the host Python had an empty default trust store (common on macOS python.org / Homebrew builds): HTTPS verification failed with `CERTIFICATE_VERIFY_FAILED` before auth could even be tested. Outbound HTTPS calls (token exchange and Table API) now use `certifi`'s CA bundle when available, falling back to the system default. Certificate verification is never disabled.
+
 ## [0.2.0] - 2026-10-08
 
 First tagged release.
