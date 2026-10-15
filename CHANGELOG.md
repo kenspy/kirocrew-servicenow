@@ -5,6 +5,12 @@ All notable changes to the ServiceNow app are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **In-app docs** — the header support menu's **Docs** item now opens a two-pane modal (left-nav list of how-tos + rendered markdown) served from a repo-root `docs/` folder via `GET /docs` and `GET /docs/{slug}`. Seeded with *Getting started* and *The browser lane*.
+- **Support menu** (ported into source) — a header support button with Docs/About, an About panel (description, author, repository, disclaimer) and a Version → changelog popup.
+
 ## [0.2.0] - 2026-10-08
 
 First tagged release.

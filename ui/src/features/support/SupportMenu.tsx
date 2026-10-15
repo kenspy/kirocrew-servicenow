@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { useSndApi } from '../../shared/ui'
 
@@ -39,6 +40,7 @@ export function SupportMenu() {
   const [open, setOpen] = useState(false)
   const [about, setAbout] = useState(false)
   const [changelog, setChangelog] = useState(false)
+  const [docs, setDocs] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
   // Close the popover on outside-click or Escape.
@@ -62,9 +64,10 @@ export function SupportMenu() {
     window.open(url, '_blank', 'noopener,noreferrer')
     setOpen(false)
   }
+  void openUrl // retained for future external links
 
   const items: MenuItem[] = [
-    { key: 'docs', label: 'Docs', glyph: '📖', onClick: () => openUrl(APP.docsUrl) },
+    { key: 'docs', label: 'Docs', glyph: '📖', onClick: () => { setDocs(true); setOpen(false) } },
     { key: 'about', label: 'About', glyph: 'ℹ️', onClick: () => { setAbout(true); setOpen(false) } },
   ]
 
@@ -112,6 +115,7 @@ export function SupportMenu() {
         />
       )}
       {changelog && <ChangelogModal onClose={() => setChangelog(false)} currentVersion={APP.version} />}
+      {docs && <DocsModal onClose={() => setDocs(false)} />}
     </div>
   )
 }
@@ -354,6 +358,313 @@ function ChangelogModal({
               ))}
             </section>
           ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ── Docs (how-tos) ─────────────────────────────────────────────────────────
+
+type DocEntry = { slug: string; title: string }
+
+// Minimal markdown renderer for how-to docs. Covers the common subset:
+// headings (#..###), paragraphs, unordered + ordered lists, fenced code
+// blocks, inline `code`, **bold**, and [links](url). Intentionally not a full
+// CommonMark parser — keep the docs to this subset.
+type Block =
+  | { kind: 'h'; level: number; text: string }
+  | { kind: 'p'; text: string }
+  | { kind: 'ul'; items: string[] }
+  | { kind: 'ol'; items: string[] }
+  | { kind: 'code'; text: string }
+
+function parseMarkdown(md: string): Block[] {
+  const lines = md.replace(/\r\n/g, '\n').split('\n')
+  const blocks: Block[] = []
+  let i = 0
+  while (i < lines.length) {
+    const line = lines[i]
+
+    // Fenced code block
+    if (/^```/.test(line.trim())) {
+      const buf: string[] = []
+      i++
+      while (i < lines.length && !/^```/.test(lines[i].trim())) {
+        buf.push(lines[i])
+        i++
+      }
+      i++ // consume closing fence
+      blocks.push({ kind: 'code', text: buf.join('\n') })
+      continue
+    }
+
+    // Heading
+    const h = line.match(/^(#{1,3})\s+(.+)$/)
+    if (h) {
+      blocks.push({ kind: 'h', level: h[1].length, text: h[2].trim() })
+      i++
+      continue
+    }
+
+    // Unordered list
+    if (/^\s*[-*]\s+/.test(line)) {
+      const items: string[] = []
+      while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) {
+        items.push(lines[i].replace(/^\s*[-*]\s+/, ''))
+        i++
+      }
+      blocks.push({ kind: 'ul', items })
+      continue
+    }
+
+    // Ordered list
+    if (/^\s*\d+\.\s+/.test(line)) {
+      const items: string[] = []
+      while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+        items.push(lines[i].replace(/^\s*\d+\.\s+/, ''))
+        i++
+      }
+      blocks.push({ kind: 'ol', items })
+      continue
+    }
+
+    // Blank line
+    if (line.trim() === '') {
+      i++
+      continue
+    }
+
+    // Paragraph (gather consecutive non-blank, non-special lines)
+    const para: string[] = []
+    while (
+      i < lines.length &&
+      lines[i].trim() !== '' &&
+      !/^(#{1,3})\s+/.test(lines[i]) &&
+      !/^\s*[-*]\s+/.test(lines[i]) &&
+      !/^\s*\d+\.\s+/.test(lines[i]) &&
+      !/^```/.test(lines[i].trim())
+    ) {
+      para.push(lines[i])
+      i++
+    }
+    blocks.push({ kind: 'p', text: para.join(' ') })
+  }
+  return blocks
+}
+
+// Render inline markdown (**bold**, `code`, [link](url)) to React nodes.
+function renderInline(text: string, keyPrefix: string): ReactNode[] {
+  const nodes: ReactNode[] = []
+  // Tokenize on the three inline forms.
+  const re = /(\*\*(?:.+?)\*\*|`(?:.+?)`|\[(?:.+?)\]\((?:.+?)\))/g
+  let last = 0
+  let m: RegExpExecArray | null
+  let n = 0
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) nodes.push(text.slice(last, m.index))
+    const tok = m[0]
+    const k = `${keyPrefix}-${n++}`
+    if (tok.startsWith('**')) {
+      nodes.push(<strong key={k}>{tok.slice(2, -2)}</strong>)
+    } else if (tok.startsWith('`')) {
+      nodes.push(
+        <code key={k} className="rounded bg-muted/30 px-1 py-0.5 font-mono text-[0.85em]">
+          {tok.slice(1, -1)}
+        </code>,
+      )
+    } else {
+      const lm = tok.match(/^\[(.+?)\]\((.+?)\)$/)
+      if (lm) {
+        nodes.push(
+          <a
+            key={k}
+            href={lm[2]}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-blue-400 hover:underline"
+          >
+            {lm[1]}
+          </a>,
+        )
+      } else {
+        nodes.push(tok)
+      }
+    }
+    last = m.index + tok.length
+  }
+  if (last < text.length) nodes.push(text.slice(last))
+  return nodes
+}
+
+function Markdown({ md }: { md: string }) {
+  const blocks = parseMarkdown(md)
+  return (
+    <div className="space-y-3 text-sm leading-relaxed">
+      {blocks.map((b, i) => {
+        if (b.kind === 'h') {
+          const cls =
+            b.level === 1
+              ? 'text-lg font-semibold'
+              : b.level === 2
+                ? 'mt-4 text-base font-semibold'
+                : 'mt-3 text-sm font-semibold'
+          return (
+            <div key={i} className={cls}>
+              {renderInline(b.text, `h${i}`)}
+            </div>
+          )
+        }
+        if (b.kind === 'p') {
+          return <p key={i}>{renderInline(b.text, `p${i}`)}</p>
+        }
+        if (b.kind === 'ul') {
+          return (
+            <ul key={i} className="ml-5 list-disc space-y-1">
+              {b.items.map((it, j) => (
+                <li key={j}>{renderInline(it, `ul${i}-${j}`)}</li>
+              ))}
+            </ul>
+          )
+        }
+        if (b.kind === 'ol') {
+          return (
+            <ol key={i} className="ml-5 list-decimal space-y-1">
+              {b.items.map((it, j) => (
+                <li key={j}>{renderInline(it, `ol${i}-${j}`)}</li>
+              ))}
+            </ol>
+          )
+        }
+        return (
+          <pre
+            key={i}
+            className="overflow-x-auto rounded-md border border-border bg-muted/20 p-3 font-mono text-xs"
+          >
+            {b.text}
+          </pre>
+        )
+      })}
+    </div>
+  )
+}
+
+function DocsModal({ onClose }: { onClose: () => void }) {
+  const { get } = useSndApi()
+  const [list, setList] = useState<DocEntry[] | null>(null)
+  const [active, setActive] = useState<string | null>(null)
+  const [body, setBody] = useState<string | null>(null)
+  const [listError, setListError] = useState<string | null>(null)
+  const [bodyError, setBodyError] = useState<string | null>(null)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  // Load the doc list; auto-select the first entry.
+  useEffect(() => {
+    let alive = true
+    get('/docs')
+      .then((r: { docs?: DocEntry[] }) => {
+        if (!alive) return
+        const docs = r?.docs || []
+        setList(docs)
+        if (docs.length) setActive(docs[0].slug)
+      })
+      .catch(() => alive && setListError('Could not load the docs list.'))
+    return () => {
+      alive = false
+    }
+  }, [get])
+
+  // Load the active doc's body whenever the selection changes.
+  useEffect(() => {
+    if (!active) return
+    let alive = true
+    setBody(null)
+    setBodyError(null)
+    get(`/docs/${active}`)
+      .then((r: { markdown?: string }) => {
+        if (!alive) return
+        setBody(r?.markdown || '')
+      })
+      .catch(() => alive && setBodyError('Could not load this doc.'))
+    return () => {
+      alive = false
+    }
+  }, [active, get])
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+      style={{ background: 'rgba(0,0,0,0.5)' }}
+      onMouseDown={onClose}
+    >
+      <div
+        className="flex max-h-[80vh] w-full max-w-3xl flex-col rounded-lg border border-border shadow-xl"
+        style={{ background: 'var(--card, #1a1a1a)', color: 'var(--foreground, #e5e5e5)' }}
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between border-b border-border p-5 pb-3">
+          <div className="flex items-center gap-2">
+            <Glyph char="📖" className="h-5 w-5" />
+            <h2 className="text-base font-semibold">Docs</h2>
+          </div>
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={onClose}
+            className="rounded p-1 text-muted transition-colors hover:bg-muted/20 hover:text-foreground"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="flex min-h-0 flex-1">
+          {/* Left nav */}
+          <nav className="w-48 shrink-0 overflow-y-auto border-r border-border p-2">
+            {listError && <p className="px-2 py-1 text-xs text-red-400">{listError}</p>}
+            {!listError && list === null && (
+              <p className="px-2 py-1 text-xs text-muted">Loading…</p>
+            )}
+            {!listError && list !== null && list.length === 0 && (
+              <p className="px-2 py-1 text-xs text-muted">No docs yet.</p>
+            )}
+            {list?.map((d) => (
+              <button
+                key={d.slug}
+                type="button"
+                onClick={() => setActive(d.slug)}
+                className={
+                  'mb-0.5 block w-full truncate rounded px-2 py-1.5 text-left text-sm transition-colors ' +
+                  (d.slug === active
+                    ? 'bg-muted/40 font-medium text-foreground'
+                    : 'text-muted hover:bg-muted/20 hover:text-foreground')
+                }
+                title={d.title}
+              >
+                {d.title}
+              </button>
+            ))}
+          </nav>
+
+          {/* Content */}
+          <div className="min-w-0 flex-1 overflow-y-auto p-5">
+            {bodyError && <p className="text-sm text-red-400">{bodyError}</p>}
+            {!bodyError && active && body === null && (
+              <p className="text-sm text-muted">Loading…</p>
+            )}
+            {!bodyError && body !== null && <Markdown md={body} />}
+            {!bodyError && !active && list !== null && list.length === 0 && (
+              <p className="text-sm text-muted">
+                No how-to docs are available yet.
+              </p>
+            )}
+          </div>
         </div>
       </div>
     </div>
