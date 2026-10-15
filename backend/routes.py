@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 
 try:  # aiohttp + AppRoute are provided by the gateway at load time
     from aiohttp import web
@@ -939,6 +940,68 @@ async def changelog(request, ctx):
         return _json({"markdown": ""})
 
 
+def _docs_dir():
+    """Absolute path to the repo-root ``docs/`` folder."""
+    app_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(app_dir, "docs")
+
+
+def _doc_title(path):
+    """First ``# Heading`` in a markdown file, else the file stem titled."""
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            for line in fh:
+                m = line.strip()
+                if m.startswith("# "):
+                    return m[2:].strip()
+    except OSError:
+        pass
+    return None
+
+
+async def list_docs(request, ctx):
+    """List the how-to docs in ``docs/`` as [{slug, title}], title-sorted.
+
+    Slug is the filename stem (no ``.md``); title is the doc's first H1,
+    falling back to a prettified slug. The UI's docs modal uses this for its
+    left-nav; it then fetches each doc's body from ``/docs/{slug}``.
+    """
+    docs_dir = _docs_dir()
+    out = []
+    try:
+        for name in os.listdir(docs_dir):
+            if not name.endswith(".md"):
+                continue
+            slug = name[:-3]
+            title = _doc_title(os.path.join(docs_dir, name)) or slug.replace("-", " ").title()
+            out.append({"slug": slug, "title": title})
+    except OSError:
+        pass
+    out.sort(key=lambda d: d["title"].lower())
+    return _json({"docs": out})
+
+
+async def get_doc(request, ctx):
+    """Serve one how-to doc's markdown by slug, as JSON.
+
+    The slug is validated to a bare ``[A-Za-z0-9_-]`` stem and the resolved
+    path is confirmed to sit inside ``docs/`` before reading — so a crafted
+    slug (``..`` / absolute path / separators) cannot escape the folder.
+    """
+    slug = request.match_info.get("slug", "")
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", slug or ""):
+        return _json({"error": "not found"}, status=404)
+    docs_dir = _docs_dir()
+    path = os.path.realpath(os.path.join(docs_dir, slug + ".md"))
+    if os.path.commonpath([os.path.realpath(docs_dir), path]) != os.path.realpath(docs_dir):
+        return _json({"error": "not found"}, status=404)
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            return _json({"slug": slug, "markdown": fh.read()})
+    except OSError:
+        return _json({"error": "not found"}, status=404)
+
+
 def register_routes(ctx=None):
     """Return the app's route table (external-app contract).
 
@@ -971,6 +1034,8 @@ def register_routes(ctx=None):
         AppRoute("GET", "/activity", activity_log),
         AppRoute("GET", "/agents", list_agents),
         AppRoute("GET", "/changelog", changelog),
+        AppRoute("GET", "/docs", list_docs),
+        AppRoute("GET", "/docs/{slug}", get_doc),
         AppRoute("GET", "/browser/sessions", list_browser_sessions),
         AppRoute("GET", "/browser/sessions/history", list_browser_sessions_history),
         AppRoute("GET", "/browser/sessions/media", serve_session_media),
