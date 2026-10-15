@@ -15,6 +15,26 @@ from .errors import AuthError
 TokenFetcher = Callable[[str, dict], dict]
 
 
+def ssl_context():
+    """Return an SSL context for the app's outbound HTTPS calls.
+
+    Some Python builds (notably the macOS python.org / Homebrew interpreters)
+    ship with an EMPTY default trust store — ``ssl.get_default_verify_paths()``
+    returns no cafile/capath — so every HTTPS verify fails with
+    CERTIFICATE_VERIFY_FAILED before a single request byte is sent. When the
+    optional ``certifi`` bundle is importable we pin the context to it so the
+    server certificate verifies regardless of how the host Python was installed;
+    otherwise we fall back to the stdlib default (correct on a machine whose
+    trust store IS configured). Verification is never disabled.
+    """
+    import ssl
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return ssl.create_default_context()
+
+
 class BasicAuth:
     def __init__(self, username: str, password: str):
         self._header = "Basic " + base64.b64encode(f"{username}:{password}".encode()).decode()
@@ -126,7 +146,7 @@ def _default_token_fetcher(token_url: str, params: dict) -> dict:
     req = urllib.request.Request(token_url, data=body, method="POST")
     req.add_header("Content-Type", "application/x-www-form-urlencoded")
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310 (trusted instance URL)
+        with urllib.request.urlopen(req, timeout=30, context=ssl_context()) as resp:  # noqa: S310 (trusted instance URL)
             return json.loads(resp.read().decode())
     except urllib.error.HTTPError as exc:
         # ServiceNow returns the OAuth error in the body (e.g. {"error":"invalid_client",

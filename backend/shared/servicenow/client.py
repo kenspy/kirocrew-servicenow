@@ -123,11 +123,13 @@ def _default_transport(method: str, url: str, headers: dict, body: Optional[byte
     import urllib.error
     import urllib.request
 
+    from .auth import ssl_context
+
     req = urllib.request.Request(url, data=body, method=method)
     for k, v in headers.items():
         req.add_header(k, v)
     try:
-        with urllib.request.urlopen(req, timeout=60) as resp:  # noqa: S310 (trusted instance)
+        with urllib.request.urlopen(req, timeout=60, context=ssl_context()) as resp:  # noqa: S310 (trusted instance)
             return HttpResponse(resp.status, resp.read().decode(), dict(resp.headers))
     except urllib.error.HTTPError as e:
         return HttpResponse(e.code, e.read().decode() if e.fp else "", dict(e.headers or {}))
