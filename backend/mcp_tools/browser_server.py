@@ -141,14 +141,19 @@ def _prop(t: str, desc: str = "") -> dict:
     return d
 
 
+_LANE_PREFIX = (
+    "[Playwright browser: hidden, its own login, separate from the Kiro Browser "
+    "panel. Use only when steering/servicenow-browser-lanes.md says so.] "
+)
+
+
 TOOLS: dict[str, dict] = {
     "sn_browser_session_create": {
         "description": (
             "Open a new headless Playwright/Chromium browser session for ServiceNow automation. "
             "Returns {session_id}. "
-            "IMPORTANT: This does NOT open the KiroCrew Browser panel. "
-            "After calling this, you must separately call the native 'browser' MCP tool "
-            "(op='navigate') to open the stream page in the KiroCrew panel."
+            "It does not open or share the Kiro Browser panel. To let the user watch, "
+            "point them to the Browser Sessions card on the ServiceNow app page."
         ),
         "properties": {
             "agent": _prop("string", "Agent name to record in the session registry (optional)"),
@@ -280,7 +285,7 @@ def _tools_list_payload() -> dict:
         schema: dict = {"type": "object", "properties": spec["properties"]}
         if spec["required"]:
             schema["required"] = spec["required"]
-        tools.append({"name": name, "description": spec["description"],
+        tools.append({"name": name, "description": _LANE_PREFIX + spec["description"],
                        "inputSchema": schema})
     return {"tools": tools}
 
