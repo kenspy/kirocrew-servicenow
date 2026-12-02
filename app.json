@@ -70,7 +70,8 @@
       "cron_remove"
     ],
     "storage": true,
-    "network": true
+    "network": true,
+    "cron": true
   },
   "backend": {
     "hooks": {
