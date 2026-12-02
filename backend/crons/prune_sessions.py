@@ -1,20 +1,7 @@
-"""
-Prune saved browser-session history entries older than the configured window
-(default 90 days). Removes both the history.jsonl record and the associated
-video/screenshot files from disk, freeing storage.
+"""Session-recording retention prune (script-cron entrypoint, zero LLM tokens).
 
-Ships DISABLED — arm it via cron_add when you want retention enforced:
-
-    cron_add(
-        name="servicenow/session-retention",
-        script="~/.kiro/crew/crons/servicenow_prune_sessions.py:prune_sessions",
-        every=86400,            # daily
-        enabled=False,          # ship disabled; turn on deliberately
-        minimal_context=True,
-    )
-
-The thin loader placed at ~/.kiro/crew/crons/servicenow_prune_sessions.py
-imports and calls this function; this module is the source of truth.
+Declared in app.json `crons` as `backend/crons/prune_sessions.py:prune_sessions`; Kiro Crew
+registers it when the app is enabled. See backend/crons/README.md.
 """
 from __future__ import annotations
 

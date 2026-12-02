@@ -38,6 +38,16 @@ _APP_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fi
 if _APP_ROOT not in sys.path:
     sys.path.insert(0, _APP_ROOT)
 
+# Kiro Crew launches app MCP servers with `python -s`, which hides the user
+# site-packages where `pip install --user playwright websockets` lands. Add it
+# back for this server only, so Playwright is found on any OS.
+if sys.flags.no_user_site:
+    import site
+
+    _user_site = site.getusersitepackages()
+    if os.path.isdir(_user_site) and _user_site not in sys.path:
+        site.addsitedir(_user_site)
+
 from backend.mcp_tools.browser_registry import (
     get_session, now_iso, remove_session,
     update_session, upsert_session,

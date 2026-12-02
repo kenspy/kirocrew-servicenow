@@ -8,7 +8,7 @@
     "grep",
     "glob",
     "code",
-    "@core",
+    "@servicenow:core",
     "@kirocrew-core"
   ],
   "allowedTools": [
@@ -20,14 +20,14 @@
     "@kirocrew-core/artifact_update",
     "@kirocrew-core/artifact_get",
     "@kirocrew-core/artifact_list",
-    "@core/sn_record",
-    "@core/sn_flow",
-    "@core/sn_describe_table",
-    "@core/sn_get_atf_results",
-    "@core/sn_whoami",
-    "@core/sn_audit_log",
-    "@core/sn_update_set",
-    "@core/sn_app",
+    "@servicenow:core/sn_record",
+    "@servicenow:core/sn_flow",
+    "@servicenow:core/sn_describe_table",
+    "@servicenow:core/sn_get_atf_results",
+    "@servicenow:core/sn_whoami",
+    "@servicenow:core/sn_audit_log",
+    "@servicenow:core/sn_update_set",
+    "@servicenow:core/sn_app",
     "web_search",
     "web_fetch",
     "@kirocrew-core/spawn_run",
@@ -35,16 +35,8 @@
     "@kirocrew-core/spawn_status"
   ],
   "resources": [
-    "file://.kiro/steering/**/*.md",
+    "file://{APP_ROOT}/steering/**/*.md",
     "skill://skills/servicenow-development/SKILL.md"
   ],
-  "welcomeMessage": "ServiceNow architect ready. What solution should we design? I'll plan it as Requirements \u2192 Design \u2192 Tasks before anyone builds.",
-  "mcpServers": {
-    "core": {
-      "command": "python3",
-      "args": [
-        "backend/mcp_tools/server.py"
-      ]
-    }
-  }
+  "welcomeMessage": "ServiceNow architect ready. What solution should we design? I'll plan it as Requirements \u2192 Design \u2192 Tasks before anyone builds."
 }

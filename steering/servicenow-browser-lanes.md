@@ -7,7 +7,7 @@ description: Which browser a ServiceNow agent uses: the Kiro Browser panel or th
 
 There are two browsers. They are separate programs with separate logins: signing in to one never signs you in to the other.
 
-| Use the Kiro panel (`@kirocrew-core/browser`) when | Use `@browsersession/sn_browser_*` (Playwright) when |
+| Use the Kiro panel (`@kirocrew-core/browser`) when | Use `@servicenow:browsersession/sn_browser_*` (Playwright) when |
 |---|---|
 | The user is in the chat and can watch | Nobody is watching (cron, unattended run) |
 | The user signs in through the credentials sheet | A stored app credential must be filled (`sn_browser_fill_credential`, `sn_browser_fill_tester_credential`) |
