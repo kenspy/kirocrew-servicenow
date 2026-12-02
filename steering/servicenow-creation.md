@@ -1,5 +1,6 @@
 ---
-inclusion: auto
+inclusion: always
+description: How ServiceNow records are created: provisioner, scope and update set rules.
 ---
 
 # ServiceNow Creation Doctrine

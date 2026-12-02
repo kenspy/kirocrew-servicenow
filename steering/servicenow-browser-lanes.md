@@ -1,5 +1,6 @@
 ---
-inclusion: auto
+inclusion: always
+description: Which browser a ServiceNow agent uses: the Kiro Browser panel or the Playwright browsersession, with login, evidence and impersonation rules.
 ---
 
 # ServiceNow — choosing a browser

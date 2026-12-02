@@ -1,5 +1,6 @@
 ---
-inclusion: auto
+inclusion: always
+description: ServiceNow Knowledge Base authoring and review standards.
 ---
 
 # ServiceNow Knowledge Base Doctrine

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import pathlib
 import re
 import sys
 
@@ -926,6 +927,31 @@ def _heal_mcp_server_path():
         logger.warning("mcpServers path self-heal skipped: %s", exc)
 
 
+_STEERING_MARK = "/steering/"
+
+
+def _heal_steering_resource(resource, app_root):
+    """Point a ``file://`` steering resource at THIS install's steering folder.
+
+    Agent files ship ``file://.kiro/steering/<glob>``. That is read relative to
+    the chat's working folder, where the app's steering does not live, so the
+    files were never loaded. Rewrites it (or an absolute entry left by another
+    install) to ``<app_root>/steering/<glob>`` as a file URI. Anything else is
+    returned unchanged.
+    """
+    if not isinstance(resource, str) or not resource.startswith("file://"):
+        return resource
+    path = resource[len("file://"):]
+    if path.startswith(".kiro/steering/"):
+        rest = path[len(".kiro/steering/"):]
+    elif _STEERING_MARK in path:
+        rest = path.split(_STEERING_MARK, 1)[1]
+    else:
+        return resource
+    steering_uri = pathlib.Path(app_root, "steering").as_uri()
+    return steering_uri + "/" + rest
+
+
 def _heal_agent_mcp_paths():
     """Pin every bundled agent's stdio MCP servers to THIS install.
 
@@ -967,6 +993,12 @@ def _heal_agent_mcp_paths():
                     os.path.isabs(cmd) and not os.path.isfile(cmd)
                 ):
                     server["command"] = sys.executable
+                    changed = True
+            resources = spec.get("resources")
+            if isinstance(resources, list):
+                healed = [_heal_steering_resource(r, app_root) for r in resources]
+                if healed != resources:
+                    spec["resources"] = healed
                     changed = True
             if changed:
                 with open(path, "w", encoding="utf-8") as fh:

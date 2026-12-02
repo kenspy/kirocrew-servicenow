@@ -1,5 +1,6 @@
 ---
-inclusion: auto
+inclusion: always
+description: Output and report formats for ServiceNow agents.
 ---
 
 # ServiceNow Output Doctrine

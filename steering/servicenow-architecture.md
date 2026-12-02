@@ -1,5 +1,6 @@
 ---
-inclusion: auto
+inclusion: always
+description: ServiceNow architecture doctrine: design rules, API vs browser lane, scoping and integration topology.
 ---
 
 # ServiceNow Architecture Doctrine
