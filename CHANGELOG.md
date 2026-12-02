@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-01
+
 ### Added
+- **Update source** — `app-registry.json` lets Kiro Crew track this repository as an App Store registry and prompt when a newer version is published.
+- **Agent collaboration** — specialist agents can call sibling agents via `spawn_run` when another lane's expertise is needed.
 - **In-app docs** — the header support menu's **Docs** item opens a two-pane modal (left-nav list of how-tos + rendered markdown) served from a repo-root `docs/` folder via `GET /docs` and `GET /docs/{slug}`. The left nav is a grouped **accordion**: docs carry `group` + `order` frontmatter and the backend returns them grouped and ordered. Seeded with a *Getting started* group (Instances, Agents, Active Sessions, Saved Sessions, Activity log) and an *Instance* group (Connection, Impersonator, Settings) walking through each dashboard card and the instance editor's tabs.
 - **Support menu** (ported into source) — a header support button with Docs/About, an About panel (description, author, repository, disclaimer) and a Version → changelog popup.
 
@@ -37,4 +41,5 @@ First tagged release.
 ### Licensing
 - Dual-notice **Commons Clause + MIT** license added (#10).
 
+[0.2.1]: https://github.com/kenspy/kirocrew-servicenow/releases/tag/v0.2.1
 [0.2.0]: https://github.com/kenspy/kirocrew-servicenow/releases/tag/v0.2.0

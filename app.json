@@ -1,6 +1,6 @@
 {
   "name": "servicenow",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "displayName": "ServiceNow",
   "description": "Develop ServiceNow integrations end to end \u2014 read the instance, plan the change as a spec, build it across an API lane (sn_* tools + a scoped-create provisioner) and a browser lane (Playwright for Flow Designer / spoke wizard / UI test), and verify it. Multi-instance with per-op CRUD permissions and an instance-tagged activity log.",
   "author": "markensongilles",

@@ -1,6 +1,6 @@
 # ServiceNow
 
-![version](https://img.shields.io/badge/version-0.2.0-blue)
+![version](https://img.shields.io/badge/version-0.2.1-blue)
 ![macOS](https://img.shields.io/badge/macOS-supported-success?logo=apple&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-planned-lightgrey?logo=windows&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-planned-lightgrey?logo=linux&logoColor=white)
