@@ -1,5 +1,6 @@
 ---
-inclusion: auto
+inclusion: always
+description: ServiceNow assistant coordination rules: routing work to specialist agents and honest reporting.
 ---
 
 # ServiceNow Assistant (Coordinator) Doctrine

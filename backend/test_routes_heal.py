@@ -105,3 +105,34 @@ def test_agent_heal_is_idempotent(tmp_path, monkeypatch):
     first = open(path).read()
     _heal_agents(monkeypatch, tmp_path)
     assert open(path).read() == first
+
+
+def test_steering_resource_relative_is_pinned_to_install(tmp_path):
+    uri = routes._heal_steering_resource("file://.kiro/steering/**/*.md", str(tmp_path))
+    assert uri == (tmp_path / "steering").as_uri() + "/**/*.md"
+
+
+def test_steering_resource_other_install_is_repinned(tmp_path):
+    uri = routes._heal_steering_resource(
+        "file:///old/machine/apps/servicenow/steering/servicenow-review.md", str(tmp_path))
+    assert uri == (tmp_path / "steering").as_uri() + "/servicenow-review.md"
+
+
+def test_non_steering_resources_untouched(tmp_path):
+    skill = "skill://skills/servicenow-development/SKILL.md"
+    assert routes._heal_steering_resource(skill, str(tmp_path)) == skill
+    assert routes._heal_steering_resource("file://README.md", str(tmp_path)) == "file://README.md"
+
+
+def test_agent_heal_rewrites_steering_and_is_idempotent(tmp_path, monkeypatch):
+    path = _make_fake_agent(tmp_path, "python3", "backend/mcp_tools/server.py")
+    spec = json.load(open(path))
+    spec["resources"] = ["file://.kiro/steering/**/*.md", "skill://skills/x/SKILL.md"]
+    path.write_text(json.dumps(spec))
+    _heal_agents(monkeypatch, tmp_path)
+    res = json.load(open(path))["resources"]
+    assert res[0] == (tmp_path / "steering").as_uri() + "/**/*.md"
+    assert res[1] == "skill://skills/x/SKILL.md"
+    first = open(path).read()
+    _heal_agents(monkeypatch, tmp_path)
+    assert open(path).read() == first

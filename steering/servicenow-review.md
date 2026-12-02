@@ -1,5 +1,6 @@
 ---
-inclusion: auto
+inclusion: always
+description: Review standards for the ServiceNow gatekeeper and security agents.
 ---
 
 # ServiceNow Review & Modification Doctrine

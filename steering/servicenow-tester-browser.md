@@ -1,5 +1,6 @@
 ---
-inclusion: auto
+inclusion: always
+description: Confirmed Playwright browsersession patterns for the ServiceNow tester: login, impersonation, session lifecycle.
 ---
 
 # ServiceNow Tester — Browser Lane Patterns
