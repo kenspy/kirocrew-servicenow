@@ -140,7 +140,7 @@ kirocrew app enable servicenow
 ```
 
 - `--ref v0.2.2` installs a specific release tag instead of `main`.
-- Kiro Crew clones with your own git setup and keeps the clone under `~/.kiro/crew/app-git-checkouts/`.
+- Kiro Crew clones with your own git setup, so no token is needed.
 - To install from a local checkout instead: `kirocrew app install /path/to/servicenow`.
 
 Then open the **ServiceNow** page in the dashboard, register an instance, and import the provisioner update set (`provisioner/update_set.xml`) to enable scoped creation.
@@ -148,11 +148,10 @@ Then open the **ServiceNow** page in the dashboard, register an instance, and im
 ### Updating
 
 ```bash
-git -C ~/.kiro/crew/app-git-checkouts/<clone folder> pull
 kirocrew app update servicenow
 ```
 
-`kirocrew app install` prints the clone folder. Your instances and settings are kept. To get a prompt when a new version is published, add this repository as a registry (see [Updates](#updates)).
+That's all an update needs. Your instances and settings are kept. To get a prompt when a new version is published, add this repository as a registry (see [Updates](#updates)).
 
 ## Configuration
 
