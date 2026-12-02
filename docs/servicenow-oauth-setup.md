@@ -1,5 +1,5 @@
 <!--
-group: Getting started
+group: Setup
 order: 0
 -->
 
