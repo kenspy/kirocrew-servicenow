@@ -56,7 +56,18 @@
     ],
     "mcpTools": [
       "send_message",
-      "learn_add"
+      "learn_add",
+      "spawn_run",
+      "spawn_list",
+      "spawn_status",
+      "browser",
+      "artifact_save",
+      "artifact_update",
+      "artifact_get",
+      "artifact_list",
+      "cron_add",
+      "cron_list",
+      "cron_remove"
     ],
     "storage": true,
     "network": true
