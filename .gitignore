@@ -32,3 +32,6 @@ htmlcov/
 # source dir ui/src/features/browser-sessions/, which must stay tracked.
 /browser-sessions/
 /sessions/
+
+# Feature specs are local working notes, not shipped
+/specs/

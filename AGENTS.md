@@ -32,7 +32,7 @@ servicenow/
 │   └── shared/           config, servicenow client, auth, permissions
 ├── provisioner/          scoped-create update set + resource_provision.js
 ├── ui/                   dashboard page (React → dist/index.mjs)
-└── specs/                feature specs (Requirements → Design → Tasks)
+└── specs/                local feature specs (gitignored, not shipped)
 ```
 
 ---
