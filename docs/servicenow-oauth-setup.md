@@ -3,7 +3,7 @@ group: Setup
 order: 0
 -->
 
-# Set up OAuth in ServiceNow
+# OAuth in ServiceNow
 
 The app connects with the OAuth 2.0 **client credentials** grant: it trades a
 **Client ID** and **Client secret** for a token at `<instance>/oauth_token.do`.
