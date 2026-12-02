@@ -11,11 +11,13 @@ import importlib
 @pytest.fixture(autouse=True)
 def isolated_scratch(tmp_path, monkeypatch):
     monkeypatch.setenv("KIROCREW_SCRATCH", str(tmp_path))
+    monkeypatch.setenv("KIROCREW_APP_STORAGE", str(tmp_path))
     yield tmp_path
 
 
 def _reg(tmp_path):
     os.environ["KIROCREW_SCRATCH"] = str(tmp_path)
+    os.environ["KIROCREW_APP_STORAGE"] = str(tmp_path)
     import backend.mcp_tools.browser_registry as m
     importlib.reload(m)
     return m

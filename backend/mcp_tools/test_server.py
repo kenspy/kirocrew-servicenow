@@ -83,9 +83,10 @@ def test_unknown_tool_errors(seeded):
 
 
 def test_tool_error_is_structured_not_crash(seeded):
-    # create on a table NOT in the allowlist → PermissionDenied → isError result
+    # delete is not granted on the seeded instance (only create is) →
+    # PermissionDenied → isError result
     r = _call("tools/call", {"name": "sn_record",
-                             "arguments": {"op": "create", "table": "problem", "data": {}}})
+                             "arguments": {"op": "delete", "table": "problem", "sys_id": "0" * 32}})
     assert r["result"]["isError"] is True
     assert "PermissionDenied" in r["result"]["content"][0]["text"]
 

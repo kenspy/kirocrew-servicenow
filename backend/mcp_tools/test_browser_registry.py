@@ -11,6 +11,7 @@ from pathlib import Path
 def isolated_registry(tmp_path, monkeypatch):
     """Point registry at a temp dir so tests are isolated."""
     monkeypatch.setenv("KIROCREW_SCRATCH", str(tmp_path))
+    monkeypatch.setenv("KIROCREW_APP_STORAGE", str(tmp_path))
     yield tmp_path
 
 
@@ -95,6 +96,7 @@ def test_get_session_found_and_not_found():
 def test_atomic_write_no_partial_read(tmp_path, monkeypatch):
     """Concurrent reads never see partial JSON during an atomic write."""
     monkeypatch.setenv("KIROCREW_SCRATCH", str(tmp_path))
+    monkeypatch.setenv("KIROCREW_APP_STORAGE", str(tmp_path))
     m = _reg()
     m.upsert_session({"session_id": "abc", "status": "active"})
 

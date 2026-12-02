@@ -38,6 +38,7 @@ async def browser_env(tmp_path_factory, monkeypatch_module):
     """Boot a real Playwright Chromium for the whole test module."""
     tmp = tmp_path_factory.mktemp("browser_tests")
     monkeypatch_module.setenv("KIROCREW_SCRATCH", str(tmp))
+    monkeypatch_module.setenv("KIROCREW_APP_STORAGE", str(tmp))
     monkeypatch_module.setenv("SERVICENOW_BROWSER_NO_SANDBOX", "1")
     monkeypatch_module.setenv("SERVICENOW_BROWSER_HEADLESS", "1")
     monkeypatch_module.setenv("SERVICENOW_BROWSER_SHOW_CURSOR", "0")
@@ -70,6 +71,7 @@ def monkeypatch_module(monkeypatch):
 def bs_mod(tmp_path, monkeypatch):
     """Fresh module state + env for each test."""
     monkeypatch.setenv("KIROCREW_SCRATCH", str(tmp_path))
+    monkeypatch.setenv("KIROCREW_APP_STORAGE", str(tmp_path))
     monkeypatch.setenv("SERVICENOW_BROWSER_NO_SANDBOX", "1")
     monkeypatch.setenv("SERVICENOW_BROWSER_HEADLESS", "1")
     monkeypatch.setenv("SERVICENOW_BROWSER_SHOW_CURSOR", "0")
@@ -93,6 +95,7 @@ def test_tools_list(bs_mod):
         "sn_browser_navigate", "sn_browser_current_url",
         "sn_browser_list_frames", "sn_browser_click",
         "sn_browser_fill", "sn_browser_fill_credential",
+            "sn_browser_fill_tester_credential",
         "sn_browser_select_option", "sn_browser_get_text",
         "sn_browser_evaluate", "sn_browser_screenshot",
     }
@@ -123,6 +126,7 @@ def pw_session(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("pw_int")
     # Set env vars directly for module scope (monkeypatch can't be module-scoped)
     os.environ["KIROCREW_SCRATCH"] = str(tmp)
+    os.environ["KIROCREW_APP_STORAGE"] = str(tmp)
     os.environ["SERVICENOW_BROWSER_NO_SANDBOX"] = "1"
     os.environ["SERVICENOW_BROWSER_HEADLESS"] = "1"
     os.environ["SERVICENOW_BROWSER_SHOW_CURSOR"] = "0"
