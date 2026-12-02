@@ -56,13 +56,17 @@ Absolute `backend.*` imports fail at load time and the route hook fails soft →
 Define a module-level `logger` before any `try/except` that might reference it.
 
 ### 3. Compile-check every backend edit
-Use the **bundled** interpreter (it has certifi + playwright and catches encoding issues
-the system python misses):
+Use the Kiro Crew **gateway's bundled Python** (it has certifi + playwright and catches
+encoding issues the system python misses). Its location depends on the OS and install; find
+it with `kirocrew doctor` or by checking where the host app keeps its `backend-dist` folder,
+and set it once:
 ```bash
-BUNDLED_PY="/Applications/KiroCrew.app/Contents/Resources/backend-dist/kirocrew-backend-arm64/bin/python3.12"
+BUNDLED_PY=<path to the gateway's python3.12>
 "$BUNDLED_PY" -m py_compile <file.py>
 ```
-NOTE: this absolute path is macOS/arm64-only — see issue #2 (MCP launch portability).
+Never commit a machine-specific interpreter or home-directory path. The app and agent
+manifests ship a bare `python3` plus relative script paths, and the heal hooks in
+`backend/routes.py` pin them to the real install at app load.
 
 ### 4. Reload mechanics (no full restart needed for most changes)
 - **`routes.py`** → `kirocrew app disable servicenow && kirocrew app enable servicenow`
