@@ -1,8 +1,8 @@
 # ServiceNow
 
-![version](https://img.shields.io/badge/version-0.2.1-blue)
+![version](https://img.shields.io/badge/version-0.2.2-blue)
 ![macOS](https://img.shields.io/badge/macOS-supported-success?logo=apple&logoColor=white)
-![Windows](https://img.shields.io/badge/Windows-planned-lightgrey?logo=windows&logoColor=white)
+![Windows](https://img.shields.io/badge/Windows-experimental-yellow?logo=windows&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-planned-lightgrey?logo=linux&logoColor=white)
 ![Web UI](https://img.shields.io/badge/Web_UI-via_Kiro_Crew_host-blueviolet?logo=googlechrome&logoColor=white)
 
@@ -75,6 +75,20 @@ The **ServiceNow** dashboard page (sidebar) provides:
 - **Saved Sessions** — completed sessions with their recorded video and screenshots. The list self-heals: a session whose process was killed abruptly still surfaces from its on-disk video.
 
 ---
+
+## Working with the agents
+
+- **Agents call each other.** Specialists can delegate to a sibling with `spawn_run` when a task needs another lane. The agent you are chatting with (the assistant or the architect) coordinates; the developer and tester never chain each other.
+- **Dev-test loop (preview).** The developer builds in the Kiro Crew Browser panel and returns a `HAND-OFF` block; the tester verifies it and returns `RESULT: PASS|FAIL`. The coordinator repeats for up to 3 rounds, one browser agent at a time. Each browsing turn is recorded and can be replayed from the browser card in the chat.
+- **Browser permissions.** The developer checks the instance's create/update/delete permissions before writing through the browser, and never types a password: sign in through the credentials sheet.
+
+## Platform support
+
+macOS is supported. Windows is experimental: the manifests ship a bare `python3` and relative script paths that are resolved to the real install at app load, but a fresh install on Windows has not been verified. Linux is not yet tested.
+
+## Updates
+
+The repository ships an `app-registry.json`. Add it as a registry in Kiro Crew settings and a newer `version` in `app.json` on `main` shows up as an update.
 
 ## The 8 agents
 

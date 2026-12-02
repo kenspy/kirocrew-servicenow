@@ -82,7 +82,10 @@ class ClientCredentialsAuth:
         try:
             data = self._fetch(self._token_url, params)
         except RuntimeError as exc:  # controlled, secret-free HTTP detail from the fetcher
-            raise AuthError("token_client_credentials", detail=str(exc)) from None
+            detail = str(exc)
+            if self._client_secret:
+                detail = detail.replace(self._client_secret, "***")
+            raise AuthError("token_client_credentials", detail=detail) from None
         except Exception as exc:  # network/parse — surface the reason, never the secret
             # URLError.reason (SSL/socket/DNS text) and str(exc) are safe: the secret
             # lives only in the request body, never in a connection-layer error. A bare
@@ -92,6 +95,8 @@ class ClientCredentialsAuth:
                 detail = f"URLError: {exc.reason}"
             else:
                 detail = f"{type(exc).__name__}: {exc}"
+            if self._client_secret:
+                detail = detail.replace(self._client_secret, "***")
             raise AuthError("token_client_credentials", detail=detail) from None
         token = data.get("access_token")
         if not token:

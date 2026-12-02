@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-01
+
+### Added
+- **Browser-first developer and tester** — both agents use the Kiro Crew Browser panel first (live, recorded replay), with the Playwright lane kept as a fallback. The developer builds through the UI when asked and checks instance permissions before any browser write.
+- **Dev-test loop (preview)** — `HAND-OFF` and `RESULT: PASS|FAIL` formats; the architect or assistant coordinates up to 3 rounds, one browser agent at a time; the tester ends impersonation before returning.
+
+### Fixed
+- **Portable agent launch paths** — agent files no longer carry a machine-specific interpreter or user path; they are resolved to the real install at app load (works for any user and OS).
+- **Client secret redaction** — token errors never echo the client secret.
+- **Tests no longer write into the real browser-session registry**; stale test expectations updated.
+
+### Changed
+- README: Windows is marked experimental; added agent collaboration, platform support and update notes.
+- Removed machine-specific paths from `AGENTS.md`; the portability backlog is now a short resolved note.
+
 ## [0.2.1] - 2026-12-01
 
 ### Added
@@ -41,5 +56,6 @@ First tagged release.
 ### Licensing
 - Dual-notice **Commons Clause + MIT** license added (#10).
 
+[0.2.2]: https://github.com/kenspy/kirocrew-servicenow/releases/tag/v0.2.2
 [0.2.1]: https://github.com/kenspy/kirocrew-servicenow/releases/tag/v0.2.1
 [0.2.0]: https://github.com/kenspy/kirocrew-servicenow/releases/tag/v0.2.0
