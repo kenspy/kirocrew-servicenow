@@ -31,8 +31,10 @@ servicenow/
 │   ├── crons/            retention jobs
 │   └── shared/           config, servicenow client, auth, permissions
 ├── provisioner/          scoped-create update set + resource_provision.js
-├── ui/                   dashboard page (React → dist/index.mjs)
-└── specs/                local feature specs (gitignored, not shipped)
+├── docs/                 in-app how-to docs (Docs menu)
+├── scripts/ci_checks.py  repository checks run by CI and the release workflow
+├── .github/workflows/    CI on pull requests, gated Release workflow
+└── ui/                   dashboard page (React → dist/index.mjs)
 ```
 
 ---
@@ -107,7 +109,9 @@ video by the history endpoint. Keep the idle timeout shorter than the process li
 
 - Branch off `main`: `<type>/<short-description>` where type is
   `feat` / `fix` / `docs` / `chore` / `refactor`.
-- **Never push to `main`** — a pre-push hook blocks it; open a PR (`gh pr create --base main`).
+- **Never push to `main`** — branch protection and a pre-push hook block it; open a PR (`gh pr create --base main`).
+- The **CI** check must pass before a PR can merge. Run `python3 scripts/ci_checks.py` and `python3 -m pytest backend -q` locally first.
+- Releases go through **Actions > Release** (see CONTRIBUTING.md), never a hand-made tag.
 - One logical change per PR. Reference issues with `Closes #N`.
 - **Squash and merge**; delete the branch after.
 - One-time per clone: `git config core.hooksPath .githooks`.
