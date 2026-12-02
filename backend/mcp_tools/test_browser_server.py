@@ -123,6 +123,8 @@ def test_tools_have_required_fields(bs_mod):
 @pytest.fixture(scope="module")
 def pw_session(tmp_path_factory):
     """Single Playwright context shared across integration tests."""
+    # CI and most dev machines have no Playwright: skip, don't error.
+    pytest.importorskip("playwright.async_api")
     tmp = tmp_path_factory.mktemp("pw_int")
     # Set env vars directly for module scope (monkeypatch can't be module-scoped)
     os.environ["KIROCREW_SCRATCH"] = str(tmp)
