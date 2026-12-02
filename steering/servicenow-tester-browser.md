@@ -4,7 +4,7 @@ inclusion: auto
 
 # ServiceNow Tester — Browser Lane Patterns
 
-Learned from live UAT sessions. Apply these on every test run.
+Learned from live UAT sessions. These patterns are for the `@browsersession` (Playwright) browser; see `servicenow-browser-lanes.md` for when to use it instead of the Kiro panel.
 
 ## Login flow (confirmed working)
 
