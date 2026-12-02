@@ -1024,6 +1024,72 @@ async def changelog(request, ctx):
         return _json({"markdown": ""})
 
 
+_RELEASES_API = "https://api.github.com/repos/kenspy/kirocrew-servicenow/releases/latest"
+_UPDATE_TTL = 6 * 3600
+_update_cache = {"at": 0.0, "latest": None, "url": None}
+
+
+def _version_tuple(v):
+    """'v0.2.10' -> (0, 2, 10). Non-numeric parts count as 0."""
+    parts = []
+    for p in str(v or "").lstrip("vV").split("."):
+        digits = re.match(r"\d+", p)
+        parts.append(int(digits.group(0)) if digits else 0)
+    return tuple(parts)
+
+
+def _installed_version():
+    app_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    try:
+        with open(os.path.join(app_dir, "app.json"), "r", encoding="utf-8") as fh:
+            return str(json.load(fh).get("version") or "")
+    except (OSError, ValueError):
+        return ""
+
+
+def _fetch_latest_release():
+    """Return (tag, html_url) of the latest GitHub release. Raises on failure."""
+    import urllib.request
+    from .shared.servicenow.auth import ssl_context
+
+    req = urllib.request.Request(
+        _RELEASES_API,
+        headers={"Accept": "application/vnd.github+json", "User-Agent": "kirocrew-servicenow"},
+    )
+    with urllib.request.urlopen(req, timeout=8, context=ssl_context()) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    return str(data.get("tag_name") or ""), str(data.get("html_url") or "")
+
+
+async def update_check(request, ctx):
+    """Compare the installed version with the latest GitHub release.
+
+    Cached for six hours. Any failure (offline, rate limit) reports no update
+    rather than an error, so the header never shows a broken state.
+    """
+    import asyncio
+    import time
+
+    current = _installed_version()
+    now = time.time()
+    if now - _update_cache["at"] > _UPDATE_TTL:
+        try:
+            tag, url = await asyncio.to_thread(_fetch_latest_release)
+            _update_cache.update(at=now, latest=tag.lstrip("vV") or None, url=url or None)
+        except Exception as exc:
+            logger.info("update check skipped: %s", exc)
+            # retry in 15 minutes rather than waiting out the full TTL
+            _update_cache.update(at=now - _UPDATE_TTL + 900, latest=None, url=None)
+    latest = _update_cache["latest"]
+    available = bool(latest and current and _version_tuple(latest) > _version_tuple(current))
+    return _json({
+        "current": current,
+        "latest": latest,
+        "update_available": available,
+        "release_url": _update_cache["url"],
+    })
+
+
 def _docs_dir():
     """Absolute path to the repo-root ``docs/`` folder."""
     app_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -1186,6 +1252,7 @@ def register_routes(ctx=None):
         AppRoute("GET", "/activity", activity_log),
         AppRoute("GET", "/agents", list_agents),
         AppRoute("GET", "/changelog", changelog),
+        AppRoute("GET", "/update-check", update_check),
         AppRoute("GET", "/docs", list_docs),
         AppRoute("GET", "/docs/{slug}", get_doc),
         AppRoute("GET", "/browser/sessions", list_browser_sessions),
