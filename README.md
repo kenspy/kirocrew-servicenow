@@ -173,8 +173,8 @@ servicenow/
 │   ├── crons/                ← retention jobs
 │   └── shared/               ← config, servicenow client, auth
 ├── provisioner/              ← scoped-create update set + resource_provision.js
-├── ui/                       ← dashboard page (React → dist/index.mjs)
-└── specs/                    ← local feature specs (not tracked in git)
+├── docs/                     ← in-app how-to docs (Docs menu)
+└── ui/                       ← dashboard page (React → dist/index.mjs)
 ```
 
 Agent and skill edits take effect on the next agent invocation. Backend changes to MCP servers require a new browser session (or gateway restart); `routes.py` changes reload with `kirocrew app disable servicenow && kirocrew app enable servicenow`.
