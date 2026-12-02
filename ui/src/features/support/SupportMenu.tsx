@@ -1,7 +1,37 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { X } from 'lucide-react'
+import { useNavigate } from '@kirocrew/app-sdk'
 import { useSndApi } from '../../shared/ui'
+
+type UpdateInfo = {
+  current: string
+  latest: string | null
+  update_available: boolean
+  release_url: string | null
+}
+
+// Shows only when a newer GitHub release exists. Clicking opens the app's
+// detail page in Apps, where the user presses Update: an app cannot update
+// itself, the gateway requires the owner's own click.
+export function UpdateButton({ info }: { info: UpdateInfo | null }) {
+  const navigate = useNavigate() as (path: string) => void
+  if (!info?.update_available || !info.latest) return null
+  const label = `Update available: v${info.latest} (installed v${info.current})`
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={() => navigate('/apps/detail/servicenow')}
+      className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted/20"
+      style={{ borderColor: 'var(--primary, #3b82f6)', color: 'var(--primary, #3b82f6)' }}
+    >
+      <Glyph char="⬆" className="text-sm" />
+      Update
+    </button>
+  )
+}
 
 // NOTE: the dashboard's vendored lucide-react shim only NAMED-exports a fixed
 // allowlist (X is in it; HelpCircle/BookOpen/Github/Info are NOT). Importing an
@@ -20,7 +50,7 @@ const Glyph = ({ char, className }: { char: string; className?: string }) => (
 // App metadata surfaced in the About panel. Keep in sync with app.json.
 const APP = {
   name: 'ServiceNow',
-  version: '0.2.0',
+  version: '0.2.2',
   description: 'Develop ServiceNow integrations end to end across an API lane and a browser lane.',
   docsUrl: 'https://github.com/kenspy/kirocrew-servicenow#readme',
   githubUrl: 'https://github.com/kenspy/kirocrew-servicenow',
@@ -41,7 +71,23 @@ export function SupportMenu() {
   const [about, setAbout] = useState(false)
   const [changelog, setChangelog] = useState(false)
   const [docs, setDocs] = useState(false)
+  const [update, setUpdate] = useState<UpdateInfo | null>(null)
   const ref = useRef<HTMLDivElement>(null)
+  const { get } = useSndApi()
+
+  useEffect(() => {
+    let alive = true
+    get('/update-check')
+      .then((r: UpdateInfo) => alive && setUpdate(r))
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [get])
+
+  // The installed version comes from app.json via the backend; APP.version is
+  // only a fallback before the check answers.
+  const app = { ...APP, version: update?.current || APP.version }
 
   // Close the popover on outside-click or Escape.
   useEffect(() => {
@@ -72,7 +118,8 @@ export function SupportMenu() {
   ]
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative flex items-center gap-2">
+      <UpdateButton info={update} />
       <button
         type="button"
         aria-label="Support"
@@ -109,12 +156,12 @@ export function SupportMenu() {
 
       {about && (
         <AboutModal
-          app={APP}
+          app={app}
           onClose={() => setAbout(false)}
           onOpenChangelog={() => { setAbout(false); setChangelog(true) }}
         />
       )}
-      {changelog && <ChangelogModal onClose={() => setChangelog(false)} currentVersion={APP.version} />}
+      {changelog && <ChangelogModal onClose={() => setChangelog(false)} currentVersion={app.version} />}
       {docs && <DocsModal onClose={() => setDocs(false)} />}
     </div>
   )
