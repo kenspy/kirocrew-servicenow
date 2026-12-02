@@ -43,9 +43,10 @@ Every pull request runs the **CI** workflow (`.github/workflows/ci.yml`). It mus
 pass before a PR is merged. It checks that:
 
 - `app.json`, `app-registry.json` and every agent file parse.
-- MCP launch specs use a bare `python3` and relative script paths, and steering
-  resources are relative. Machine-specific launch paths break the app for every
-  other user and OS.
+- MCP servers are declared only in `app.json` (bare `python3`, script path
+  relative to the app), agents refer to them as `@servicenow:<server>`, agent file
+  resources use `file://{APP_ROOT}/...`, and cron scripts are relative to the app.
+  Machine-specific paths break the app for every other user and OS.
 - Every Kiro Crew tool an agent grants is declared in `app.json`
   `permissions.mcpTools` (otherwise Kiro Crew withholds it), and declared crons
   have `permissions.cron`.

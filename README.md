@@ -50,7 +50,7 @@ A Kiro Crew app that turns a ServiceNow instance into a first-class development 
 
 Scoped creation requires the provisioner update set (`provisioner/update_set.xml`) imported once per instance.
 
-### Browser lane (`@browsersession` MCP server — Playwright)
+### Browser lane (`@servicenow:browsersession` MCP server — Playwright)
 
 For work the API can't reach — Flow Designer, IntegrationHub spoke wizards, and UI-only verification:
 

@@ -76,24 +76,54 @@ def check_json() -> dict:
     return data
 
 
+def _is_absolute(value: str) -> bool:
+    return value.startswith(("/", "~")) or bool(re.match(r"^[A-Za-z]:[\\/]", value))
+
+
 def check_portable_launch(data: dict) -> None:
-    print("MCP launch specs and resources are portable")
+    """App MCP servers live in app.json only; Kiro Crew resolves them per machine.
+
+    The gateway launches each app.json server with its own interpreter and the
+    real install path, and exposes it to agents as ``@<app>:<server>``. Agent
+    files therefore declare no mcpServers of their own, and reach app files
+    through the ``{APP_ROOT}`` placeholder the gateway renders.
+    """
+    print("MCP servers, tool refs, resources and cron scripts are portable")
     before = len(failures)
+    app = data.get("app.json") or {}
+    app_name = app.get("name", "")
+    servers = app.get("mcpServers") or {}
+    for name, server in servers.items():
+        if server.get("command", "") not in ("python3", "python"):
+            fail(f"app.json: mcpServers.{name}.command must be bare python3, got {server.get('command')!r}")
+        for arg in server.get("args") or []:
+            if _is_absolute(arg):
+                fail(f"app.json: mcpServers.{name}.args must be relative to the app, got {arg!r}")
+            elif arg.endswith(".py") and not (ROOT / arg).is_file():
+                fail(f"app.json: mcpServers.{name} script {arg!r} does not exist")
+    for cron in app.get("crons") or []:
+        script = str(cron.get("script", "")).rsplit(":", 1)[0]
+        if _is_absolute(script):
+            fail(f"app.json: cron {cron.get('name')!r} script must be relative to the app, got {script!r}")
+        elif not (ROOT / script).is_file():
+            fail(f"app.json: cron {cron.get('name')!r} script {script!r} does not exist")
+    app_refs = {f"@{app_name}:{s}" for s in servers}
     for rel, spec in data.items():
-        if rel == "app-registry.json" or not isinstance(spec, dict):
+        if not rel.startswith("agents/"):
             continue
-        for name, server in (spec.get("mcpServers") or {}).items():
-            cmd = server.get("command", "")
-            if cmd not in ("python3", "python"):
-                fail(f"{rel}: mcpServers.{name}.command must be bare python3, got {cmd!r}")
-            for arg in server.get("args") or []:
-                if arg.startswith("/") or re.match(r"^[A-Za-z]:[\\/]", arg) or arg.startswith("~"):
-                    fail(f"{rel}: mcpServers.{name}.args must be relative, got {arg!r}")
+        if spec.get("mcpServers"):
+            fail(f"{rel}: declare MCP servers in app.json, not in the agent (found {sorted(spec['mcpServers'])})")
+        for ref in (spec.get("tools") or []) + (spec.get("allowedTools") or []):
+            if not isinstance(ref, str) or not ref.startswith("@") or ref.startswith("@kirocrew-"):
+                continue
+            server_ref = ref.split("/", 1)[0]
+            if server_ref not in app_refs:
+                fail(f"{rel}: {ref!r} names no app.json server; use one of {sorted(app_refs)}")
         for res in spec.get("resources") or []:
-            if isinstance(res, str) and res.startswith("file://") and not res.startswith("file://.kiro/"):
-                fail(f"{rel}: resource must be relative (file://.kiro/...), got {res!r}")
+            if isinstance(res, str) and res.startswith("file://") and not res.startswith("file://{APP_ROOT}/"):
+                fail(f"{rel}: file resource must start with file://{{APP_ROOT}}/, got {res!r}")
     if len(failures) == before:
-        ok("bare python3, relative script paths and steering resources")
+        ok("servers in app.json, @app:server refs, {APP_ROOT} resources, relative cron scripts")
 
 
 def check_manifest(data: dict) -> None:

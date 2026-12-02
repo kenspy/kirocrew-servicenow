@@ -8,7 +8,7 @@
     "read",
     "grep",
     "glob",
-    "@core",
+    "@servicenow:core",
     "@kirocrew-core"
   ],
   "allowedTools": [
@@ -25,24 +25,16 @@
     "@kirocrew-core/artifact_update",
     "@kirocrew-core/artifact_get",
     "@kirocrew-core/artifact_list",
-    "@core/sn_whoami",
-    "@core/sn_record",
-    "@core/sn_describe_table",
-    "@core/sn_flow",
-    "@core/sn_get_atf_results",
-    "@core/sn_audit_log"
+    "@servicenow:core/sn_whoami",
+    "@servicenow:core/sn_record",
+    "@servicenow:core/sn_describe_table",
+    "@servicenow:core/sn_flow",
+    "@servicenow:core/sn_get_atf_results",
+    "@servicenow:core/sn_audit_log"
   ],
   "resources": [
-    "file://.kiro/steering/**/*.md",
+    "file://{APP_ROOT}/steering/**/*.md",
     "skill://skills/servicenow-development/SKILL.md"
   ],
-  "welcomeMessage": "ServiceNow assistant ready. Tell me what you need \u2014 I'll research it, pull in the right specialist, and check with you before anything changes.",
-  "mcpServers": {
-    "core": {
-      "command": "python3",
-      "args": [
-        "backend/mcp_tools/server.py"
-      ]
-    }
-  }
+  "welcomeMessage": "ServiceNow assistant ready. Tell me what you need \u2014 I'll research it, pull in the right specialist, and check with you before anything changes."
 }

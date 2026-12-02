@@ -10,9 +10,7 @@ from __future__ import annotations
 
 import json
 import os
-import pathlib
 import re
-import sys
 
 try:  # aiohttp + AppRoute are provided by the gateway at load time
     from aiohttp import web
@@ -881,134 +879,6 @@ async def serve_session_view(request, ctx):
     )
 
 
-def _heal_mcp_server_path():
-    """Rewrite the installed app.json mcpServers args[0] to THIS machine's real
-    absolute path to backend/mcp_tools/server.py.
-
-    Portability (issue #2): the manifest ships ``command: "python3"`` (the host
-    rewrites a bare interpreter to the correct per-platform executable) plus a
-    RELATIVE args path. The host spawns stdio MCP servers with args passed
-    verbatim — it does NOT expand ``~`` or resolve a relative script path
-    against the app root — so a relative/tilde path in the shipped manifest
-    will not launch on its own. This hook runs IN-GATEWAY at app load, where
-    ``__file__`` gives the true install root on any OS/user, and pins the args
-    to the correct absolute path. Idempotent: only writes when the stored path
-    is missing or stale, so it is inert once correct.
-
-    Fully cross-platform: the absolute path is derived from this file's real
-    location, never a hardcoded user/OS/arch string.
-    """
-    try:
-        app_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        server_py = os.path.join(app_root, "backend", "mcp_tools", "server.py")
-        if not os.path.isfile(server_py):
-            return
-        manifest_path = os.path.join(app_root, "app.json")
-        with open(manifest_path, "r", encoding="utf-8") as fh:
-            manifest = json.load(fh)
-        servers = manifest.get("mcpServers") or {}
-        core = servers.get("core") or {}
-        args = list(core.get("args") or [])
-        # Resolve whatever the manifest stored (relative, ~, or absolute) and
-        # compare to the real path; only rewrite if it differs.
-        current = args[0] if args else ""
-        resolved = os.path.abspath(os.path.expanduser(current)) if current else ""
-        if resolved == server_py:
-            return
-        core["args"] = [server_py]
-        core.setdefault("command", "python3")
-        servers["core"] = core
-        manifest["mcpServers"] = servers
-        with open(manifest_path, "w", encoding="utf-8") as fh:
-            json.dump(manifest, fh, indent=2)
-            fh.write("\n")
-        logger.info("Healed mcpServers.core.args path -> %s", server_py)
-    except Exception as exc:  # never block route registration on this
-        logger.warning("mcpServers path self-heal skipped: %s", exc)
-
-
-_STEERING_MARK = "/steering/"
-
-
-def _heal_steering_resource(resource, app_root):
-    """Point a ``file://`` steering resource at THIS install's steering folder.
-
-    Agent files ship ``file://.kiro/steering/<glob>``. That is read relative to
-    the chat's working folder, where the app's steering does not live, so the
-    files were never loaded. Rewrites it (or an absolute entry left by another
-    install) to ``<app_root>/steering/<glob>`` as a file URI. Anything else is
-    returned unchanged.
-    """
-    if not isinstance(resource, str) or not resource.startswith("file://"):
-        return resource
-    path = resource[len("file://"):]
-    if path.startswith(".kiro/steering/"):
-        rest = path[len(".kiro/steering/"):]
-    elif _STEERING_MARK in path:
-        rest = path.split(_STEERING_MARK, 1)[1]
-    else:
-        return resource
-    steering_uri = pathlib.Path(app_root, "steering").as_uri()
-    return steering_uri + "/" + rest
-
-
-def _heal_agent_mcp_paths():
-    """Pin every bundled agent's stdio MCP servers to THIS install.
-
-    Agent files ship a bare ``python3`` command and RELATIVE script paths so
-    the repository carries no machine-specific path. The host passes args
-    verbatim, so at app load this rewrites each ``agents/*.json`` server
-    whose script lives in ``backend/mcp_tools/`` to its real absolute path,
-    and replaces a bare or missing interpreter with the gateway's own
-    ``sys.executable`` (the interpreter that already has a CA bundle). Works
-    on any OS or user; idempotent (writes only when something changed).
-    """
-    try:
-        app_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        agents_dir = os.path.join(app_root, "agents")
-        if not os.path.isdir(agents_dir):
-            return
-        for name in sorted(os.listdir(agents_dir)):
-            if not name.endswith(".json"):
-                continue
-            path = os.path.join(agents_dir, name)
-            with open(path, "r", encoding="utf-8") as fh:
-                spec = json.load(fh)
-            changed = False
-            for server in (spec.get("mcpServers") or {}).values():
-                if not isinstance(server, dict):
-                    continue
-                args = list(server.get("args") or [])
-                script = os.path.join(
-                    app_root, "backend", "mcp_tools",
-                    os.path.basename(args[0]) if args else "",
-                )
-                if not args or not os.path.isfile(script):
-                    continue
-                if args[0] != script:
-                    server["args"] = [script] + args[1:]
-                    changed = True
-                cmd = server.get("command") or ""
-                if cmd in ("", "python", "python3") or (
-                    os.path.isabs(cmd) and not os.path.isfile(cmd)
-                ):
-                    server["command"] = sys.executable
-                    changed = True
-            resources = spec.get("resources")
-            if isinstance(resources, list):
-                healed = [_heal_steering_resource(r, app_root) for r in resources]
-                if healed != resources:
-                    spec["resources"] = healed
-                    changed = True
-            if changed:
-                with open(path, "w", encoding="utf-8") as fh:
-                    json.dump(spec, fh, indent=2)
-                    fh.write("\n")
-                logger.info("Healed MCP paths in agents/%s", name)
-    except Exception as exc:  # never block route registration on this
-        logger.warning("agent mcpServers path self-heal skipped: %s", exc)
-
-
 async def changelog(request, ctx):
     """Serve the app's CHANGELOG.md (repo root) as JSON for the About popup.
 
@@ -1230,9 +1100,6 @@ def register_routes(ctx=None):
     """
     if AppRoute is None:  # pragma: no cover
         return []
-    # Pin the stdio MCP server's launch path to this machine (issue #2).
-    _heal_mcp_server_path()
-    _heal_agent_mcp_paths()
     return [
         AppRoute("GET", "/instances", list_instances),
         AppRoute("GET", "/instances/status", instances_status),

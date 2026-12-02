@@ -8,7 +8,7 @@
     "read",
     "grep",
     "glob",
-    "@core",
+    "@servicenow:core",
     "@kirocrew-core"
   ],
   "allowedTools": [
@@ -20,26 +20,18 @@
     "@kirocrew-core/artifact_update",
     "@kirocrew-core/artifact_get",
     "@kirocrew-core/artifact_list",
-    "@core/sn_whoami",
-    "@core/sn_record",
-    "@core/sn_describe_table",
-    "@core/sn_add_worknote",
-    "@core/sn_audit_log",
+    "@servicenow:core/sn_whoami",
+    "@servicenow:core/sn_record",
+    "@servicenow:core/sn_describe_table",
+    "@servicenow:core/sn_add_worknote",
+    "@servicenow:core/sn_audit_log",
     "@kirocrew-core/spawn_run",
     "@kirocrew-core/spawn_list",
     "@kirocrew-core/spawn_status"
   ],
   "resources": [
-    "file://.kiro/steering/**/*.md",
+    "file://{APP_ROOT}/steering/**/*.md",
     "skill://skills/servicenow-development/SKILL.md"
   ],
-  "welcomeMessage": "ServiceNow KB specialist ready. Which knowledge article should I review, create, or update? I'll read what exists first and check with you before writing.",
-  "mcpServers": {
-    "core": {
-      "command": "python3",
-      "args": [
-        "backend/mcp_tools/server.py"
-      ]
-    }
-  }
+  "welcomeMessage": "ServiceNow KB specialist ready. Which knowledge article should I review, create, or update? I'll read what exists first and check with you before writing."
 }

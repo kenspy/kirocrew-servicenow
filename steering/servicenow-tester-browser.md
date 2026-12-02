@@ -5,19 +5,19 @@ description: Confirmed Playwright browsersession patterns for the ServiceNow tes
 
 # ServiceNow Tester — Browser Lane Patterns
 
-Learned from live UAT sessions. These patterns are for the `@browsersession` (Playwright) browser; see `servicenow-browser-lanes.md` for when to use it instead of the Kiro panel.
+Learned from live UAT sessions. These patterns are for the `@servicenow:browsersession` (Playwright) browser; see `servicenow-browser-lanes.md` for when to use it instead of the Kiro panel.
 
 ## Login flow (confirmed working)
 
-1. `@browsersession/sn_browser_session_create()` → tell the user: "Browser session started
+1. `@servicenow:browsersession/sn_browser_session_create()` → tell the user: "Browser session started
    (session_id: `{uuid}`). Go to the [ServiceNow app page](/app/servicenow)
    and expand the session row in the **Browser Sessions** card to watch live."
 2. Navigate to `<instance_url>/login.do` — `session_expired` response is normal
    (unauthenticated redirect, not an error).
-3. `@browsersession/sn_browser_fill_tester_credential(session_id, '#user_name', '#user_password', instance_id)`
+3. `@servicenow:browsersession/sn_browser_fill_tester_credential(session_id, '#user_name', '#user_password', instance_id)`
    — single call, fills both fields server-side. `instance_id` comes from
    `sn_whoami` response field `id`.
-4. `@browsersession/sn_browser_click(session_id, '#sysverb_login')`
+4. `@servicenow:browsersession/sn_browser_click(session_id, '#sysverb_login')`
 5. Screenshot + read to verify. Confirmed login: **KC** avatar in top-right nav,
    no error banner.
 
@@ -28,7 +28,7 @@ URL-based navigation does NOT work — both `system_impersonate_user.do` and
 
 **Working pattern:**
 1. Navigate to `/now/nav/ui/home`
-2. Use `@browsersession/sn_browser_evaluate` to shadow-DOM-click the impersonate button directly:
+2. Use `@servicenow:browsersession/sn_browser_evaluate` to shadow-DOM-click the impersonate button directly:
 ```javascript
 (function searchAndClick(root) {
   root.querySelectorAll('*').forEach(el => {
@@ -43,7 +43,7 @@ URL-based navigation does NOT work — both `system_impersonate_user.do` and
    name and select.
 4. Screenshot after selection to confirm persona switched.
 
-**Do NOT** use `@browsersession/sn_browser_click` on the avatar after the menu opens —
+**Do NOT** use `@servicenow:browsersession/sn_browser_click` on the avatar after the menu opens —
 the `<sn-impersonation>` overlay intercepts pointer events and causes timeout.
 
 ## Session lifecycle
@@ -57,11 +57,11 @@ Consequences:
 
 ## Session close
 
-Always call `@browsersession/sn_browser_session_close()` at the end of the test run. The response
+Always call `@servicenow:browsersession/sn_browser_session_close()` at the end of the test run. The response
 includes `video_path` — tell the user: "Session recording saved to `{video_path}`."
 
 ## Frame discovery
 
 ServiceNow's Next Experience shell wraps content in iframes (e.g. `gsft_main`).
-Call `@browsersession/sn_browser_list_frames(session_id)` after first navigation to identify frame
+Call `@servicenow:browsersession/sn_browser_list_frames(session_id)` after first navigation to identify frame
 names before using frame-scoped selectors.

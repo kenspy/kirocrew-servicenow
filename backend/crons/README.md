@@ -1,43 +1,32 @@
-# Audit-log retention cron
+# Retention crons
+
+Two daily script crons keep the app's local evidence bounded. Both are declared in
+`app.json` `crons`, so Kiro Crew registers them when the app is enabled and they show
+on the Schedule page. Nothing needs to be installed by hand.
+
+| Cron | Entry point | What it removes |
+|---|---|---|
+| `[ServiceNow] Audit Log Retention (90 days)` | `backend/crons/prune_audit.py:prune_audit` | Activity-log entries older than `audit_retention_days` |
+| `[ServiceNow] Session Recording Retention (90 days)` | `backend/crons/prune_sessions.py:prune_sessions` | Browser-session evidence folders (video, screenshots) older than the window |
+
+The script paths are relative to the app; Kiro Crew resolves them against the
+installed app and rejects any path outside it. Each script adds the app root to
+`sys.path` itself, so it runs from wherever the app is installed.
+
+## Audit log
 
 The activity log (`~/.kiro/crew/app-data/servicenow/audit.jsonl`) captures every write,
-including redacted request/response payloads. To enforce data-minimization you can prune
-entries older than a window (`Config.audit_retention_days`, default **90 days**).
-
-Pruning is **hard delete** (no archive) and **ships DISABLED** — nothing is ever pruned
-until you deliberately arm the cron.
-
-## Prune logic
-
-`backend/crons/prune_audit.py:prune_audit(ctx)` reads `audit_retention_days` from config
-and calls `AuditService.prune(days)` — atomic (temp-file + `os.replace`), returns the
-removed count, notifies only when > 0.
-
-## Arm it (when you want retention enforced)
-
-KiroCrew script crons must live under `~/.kiro/crew/crons/`. Place a thin loader there:
-
-```python
-# ~/.kiro/crew/crons/servicenow_prune_audit.py
-import sys
-sys.path.insert(0, "/Users/<you>/.kiro/crew/apps/servicenow")
-from backend.crons.prune_audit import prune_audit  # noqa: F401
-```
-
-Then register the cron (disabled by intent — omit/disable until ready):
-
-```
-cron_add(
-    name="servicenow/audit-retention",
-    script="~/.kiro/crew/crons/servicenow_prune_audit.py:prune_audit",
-    every=86400,          # daily
-    minimal_context=True, # deterministic, no LLM
-)
-```
+including redacted request/response payloads. `prune_audit(ctx)` reads
+`audit_retention_days` from config (default **90**) and calls `AuditService.prune(days)`:
+a hard delete, written atomically (temp file + `os.replace`). It notifies only when it
+removed something.
 
 To change the window, set `audit_retention_days` in
-`~/.kiro/crew/app-data/servicenow/config.json` (0 disables pruning even with the cron on).
+`~/.kiro/crew/app-data/servicenow/config.json`; `0` disables pruning.
 
-> Note: `audit_retention_days` is config-file-only today (no settings UI) — the same
-> known gap as `audit_redact_fields`. The 90-day default + ship-disabled cron keep it
-> safe out of the box.
+> `audit_retention_days` is config-file only today (no settings UI), the same known gap
+> as `audit_redact_fields`.
+
+## Turning them off
+
+Pause either job on Kiro Crew's Schedule page.

@@ -84,6 +84,12 @@
       "args": [
         "backend/mcp_tools/server.py"
       ]
+    },
+    "browsersession": {
+      "command": "python3",
+      "args": [
+        "backend/mcp_tools/browser_server.py"
+      ]
     }
   },
   "ui": {
@@ -101,7 +107,7 @@
     {
       "name": "[ServiceNow] Audit Log Retention (90 days)",
       "every": 86400,
-      "script": "~/.kiro/crew/crons/servicenow_prune_audit.py:prune_audit",
+      "script": "backend/crons/prune_audit.py:prune_audit",
       "persistent_session": false,
       "silent": true,
       "enabled": true
@@ -109,7 +115,7 @@
     {
       "name": "[ServiceNow] Session Recording Retention (90 days)",
       "every": 86400,
-      "script": "~/.kiro/crew/crons/servicenow_prune_sessions.py:prune_sessions",
+      "script": "backend/crons/prune_sessions.py:prune_sessions",
       "persistent_session": false,
       "silent": true,
       "enabled": true

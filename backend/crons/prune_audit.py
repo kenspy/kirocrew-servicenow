@@ -1,24 +1,19 @@
 """Audit-log retention prune (script-cron entrypoint, zero LLM tokens).
 
-Deletes activity-log entries older than the configured window
-(Config.audit_retention_days, default 90). Hard delete, atomic. Ships DISABLED —
-the user arms it via cron_add when they want retention enforced (see crons/README.md).
-
-Registration (run when you want it armed):
-    cron_add(
-        name="servicenow/audit-retention",
-        script="~/.kiro/crew/crons/servicenow_prune_audit.py:prune_audit",
-        every=86400,            # daily
-        enabled=false,          # ship disabled; turn on deliberately
-        minimal_context=true,
-    )
-The thin loader placed at ~/.kiro/crew/crons/servicenow_prune_audit.py imports and
-calls this function; this module is the source of truth for the prune logic.
+Declared in app.json `crons` as `backend/crons/prune_audit.py:prune_audit`; Kiro Crew
+registers it when the app is enabled. See backend/crons/README.md.
 """
 from __future__ import annotations
 
 
 def prune_audit(ctx):
+    # The cron loads this file by path; make the app root importable.
+    import sys
+    from pathlib import Path
+
+    app_root = str(Path(__file__).resolve().parent.parent.parent)
+    if app_root not in sys.path:
+        sys.path.insert(0, app_root)
     # Import lazily so this module is importable without the app env for docs/tests.
     from backend.container import get_container
     c = get_container()

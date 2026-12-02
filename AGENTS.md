@@ -60,10 +60,19 @@ terminal or the app's Update button, not from an agent's shell.
   be listed in `app.json` `permissions.mcpTools`, or Kiro Crew withholds it from every
   agent of the app.
 - Declared `crons` need `"cron": true` under `permissions`, or the update is refused.
-- Agent `mcpServers` ship a bare `python3` and relative script paths; steering
-  resources ship as `file://.kiro/steering/...`. The heal hooks in `backend/routes.py`
-  rewrite both to the real install at app load. `scripts/ci_checks.py` fails a PR
-  that breaks any of these.
+- **MCP servers are declared once, in `app.json` `mcpServers`**, with a bare `python3`
+  and a script path relative to the app. Kiro Crew launches each one with its own
+  interpreter and the real install path, and exposes it to agents as
+  `@servicenow:<server>` (`@servicenow:core`, `@servicenow:browsersession`). Agent files
+  declare **no** `mcpServers` and refer to tools as `@servicenow:core/sn_record`.
+- Agent file resources use the `{APP_ROOT}` placeholder the gateway renders, e.g.
+  `file://{APP_ROOT}/steering/**/*.md`. A relative `file://.kiro/...` path resolves
+  against the chat's folder, not the app, and silently loads nothing.
+- Cron `script` paths are relative to the app (`backend/crons/prune_audit.py:prune_audit`);
+  a path outside the app is rejected.
+- Kiro Crew launches app servers with `python -s` (no user site-packages);
+  `browser_server.py` adds the user site back so `pip install --user playwright` works.
+- `scripts/ci_checks.py` fails a PR that breaks any of these.
 
 ### 2. Relative imports in backend modules
 `routes.py` and other backend modules loaded by the host **must use relative imports**
@@ -80,9 +89,7 @@ and set it once:
 BUNDLED_PY=<path to the gateway's python3.12>
 "$BUNDLED_PY" -m py_compile <file.py>
 ```
-Never commit a machine-specific interpreter or home-directory path. The app and agent
-manifests ship a bare `python3` plus relative script paths, and the heal hooks in
-`backend/routes.py` pin them to the real install at app load.
+Never commit a machine-specific interpreter or home-directory path (see 1b).
 
 ### 4. Reload mechanics
 After `kirocrew app update servicenow`:
