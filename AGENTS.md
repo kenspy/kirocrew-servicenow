@@ -41,15 +41,29 @@ servicenow/
 
 ## Critical conventions (these WILL bite you)
 
-### 1. Two-tree sync — edit source, then copy to installed
+### 1. Edit the source, then update the install
 There are **two** copies of this app:
-- **Source** (edit here): `apps-src/servicenow/`
-- **Installed** (what the host runs): `~/.kiro/crew/apps/servicenow/`
+- **Source** (edit here, under git): your clone of this repository.
+- **Installed** (what the host runs): `~/.kiro/crew/apps/servicenow/`.
 
-**Every backend edit must be synced to the installed tree** or the running app won't see it:
+Never edit only the installed copy: the next update overwrites it with the source.
+To apply source changes, run:
 ```bash
-cp <src>/backend/.../file.py <installed>/backend/.../file.py
+kirocrew app update servicenow
 ```
+It replaces the app's files and keeps its data (`~/.kiro/crew/app-data/servicenow/`:
+instances, secrets, audit log). The gateway accepts it only from the owner's own
+terminal or the app's Update button, not from an agent's shell.
+
+### 1b. Manifest rules the gateway enforces
+- Every Kiro Crew tool an agent grants (`@kirocrew-core/<tool>` in `allowedTools`) must
+  be listed in `app.json` `permissions.mcpTools`, or Kiro Crew withholds it from every
+  agent of the app.
+- Declared `crons` need `"cron": true` under `permissions`, or the update is refused.
+- Agent `mcpServers` ship a bare `python3` and relative script paths; steering
+  resources ship as `file://.kiro/steering/...`. The heal hooks in `backend/routes.py`
+  rewrite both to the real install at app load. `scripts/ci_checks.py` fails a PR
+  that breaks any of these.
 
 ### 2. Relative imports in backend modules
 `routes.py` and other backend modules loaded by the host **must use relative imports**
@@ -70,14 +84,15 @@ Never commit a machine-specific interpreter or home-directory path. The app and 
 manifests ship a bare `python3` plus relative script paths, and the heal hooks in
 `backend/routes.py` pin them to the real install at app load.
 
-### 4. Reload mechanics (no full restart needed for most changes)
-- **`routes.py`** → `kirocrew app disable servicenow && kirocrew app enable servicenow`
-  (reloads route hooks in ~5s, no gateway restart).
-- **`backend/mcp_tools/*.py`** (MCP servers) → require a **new** browser/MCP session
-  (a fresh MCP process spawns per session); a gateway restart also works.
-- **UI** → rebuild the bundle, sync, reload the page:
+### 4. Reload mechanics
+After `kirocrew app update servicenow`:
+- **`routes.py`** and other backend modules are reloaded with the app.
+- **Agents, prompts, steering and `backend/mcp_tools/*.py`** (MCP servers) take effect
+  in a **new** chat session; an open session keeps the tools it started with.
+- **UI** → rebuild the committed bundle (minified, to keep diffs small), update, then
+  reload the page:
   ```bash
-  cd ui && npx esbuild src/App.tsx --bundle --format=esm --jsx=automatic \
+  cd ui && npx esbuild src/App.tsx --bundle --minify --format=esm --jsx=automatic \
     --external:react --external:react-dom --external:react/jsx-runtime \
     --external:@kirocrew/app-sdk --external:lucide-react \
     --external:@kirocrew/app-sdk/ui --outfile=dist/index.mjs
@@ -118,9 +133,19 @@ video by the history endpoint. Keep the idle timeout shorter than the process li
 
 ---
 
+## Docs and steering
+
+- `docs/*.md` show in the app's Docs menu. Each starts with an `<!-- group: / order: -->`
+  header and a `# Title`. The renderer supports headings, paragraphs, lists (one nested
+  level), tables, code blocks, `code`, **bold** and links; keep docs to that subset.
+- `steering/*.md` need frontmatter with `inclusion` and `description`. Steering is for
+  the ServiceNow agents' standing rules, not repo tooling. Which browser an agent uses is
+  defined in `steering/servicenow-browser-lanes.md`.
+
 ## Testing & verification
 
-- Backend has pytest suites under `backend/domains/*/test_*.py` and `backend/mcp_tools/test_*.py`.
+- Backend has pytest suites under `backend/domains/*/test_*.py`, `backend/mcp_tools/test_*.py`
+  and `backend/test_*.py`. Playwright browser tests skip when Playwright is not installed.
 - Prefer fast DOM reads (`sn_browser_get_text` / `sn_browser_evaluate` / `current_url`)
   over screenshots for verifying browser-lane behavior; screenshots are for evidence.
 - Clean up temporary files created during verification.
