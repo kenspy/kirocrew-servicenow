@@ -64,3 +64,44 @@ def test_heal_never_raises_when_manifest_missing(tmp_path, monkeypatch):
     (tmp_path / "backend").mkdir(parents=True)
     monkeypatch.setattr(routes, "__file__", str(tmp_path / "backend" / "routes.py"))
     routes._heal_mcp_server_path()  # should not raise
+
+
+def _make_fake_agent(tmp_path, command, script):
+    (tmp_path / "backend" / "mcp_tools").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "backend" / "mcp_tools" / "server.py").write_text("")
+    (tmp_path / "agents").mkdir(exist_ok=True)
+    spec = {"mcpServers": {"core": {"command": command, "args": [script]}}}
+    path = tmp_path / "agents" / "a.json"
+    path.write_text(json.dumps(spec))
+    return path
+
+
+def _heal_agents(monkeypatch, tmp_path):
+    monkeypatch.setattr(routes, "__file__", str(tmp_path / "backend" / "routes.py"))
+    routes._heal_agent_mcp_paths()
+
+
+def test_agent_heal_rewrites_relative_and_bare_python(tmp_path, monkeypatch):
+    import sys
+    path = _make_fake_agent(tmp_path, "python3", "backend/mcp_tools/server.py")
+    _heal_agents(monkeypatch, tmp_path)
+    core = json.load(open(path))["mcpServers"]["core"]
+    assert core["args"] == [str(tmp_path / "backend" / "mcp_tools" / "server.py")]
+    assert core["command"] == sys.executable
+
+
+def test_agent_heal_replaces_other_machine_paths(tmp_path, monkeypatch):
+    import sys
+    path = _make_fake_agent(tmp_path, "/Applications/Gone/python3.12", "/Users/x/server.py")
+    _heal_agents(monkeypatch, tmp_path)
+    core = json.load(open(path))["mcpServers"]["core"]
+    assert core["args"] == [str(tmp_path / "backend" / "mcp_tools" / "server.py")]
+    assert core["command"] == sys.executable
+
+
+def test_agent_heal_is_idempotent(tmp_path, monkeypatch):
+    path = _make_fake_agent(tmp_path, "python3", "backend/mcp_tools/server.py")
+    _heal_agents(monkeypatch, tmp_path)
+    first = open(path).read()
+    _heal_agents(monkeypatch, tmp_path)
+    assert open(path).read() == first

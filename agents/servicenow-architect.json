@@ -41,9 +41,9 @@
   "welcomeMessage": "ServiceNow architect ready. What solution should we design? I'll plan it as Requirements \u2192 Design \u2192 Tasks before anyone builds.",
   "mcpServers": {
     "core": {
-      "command": "/Applications/KiroCrew.app/Contents/Resources/backend-dist/kirocrew-backend-arm64/bin/python3.12",
+      "command": "python3",
       "args": [
-        "/Users/markensongilles/.kiro/crew/apps/servicenow/backend/mcp_tools/server.py"
+        "backend/mcp_tools/server.py"
       ]
     }
   }
